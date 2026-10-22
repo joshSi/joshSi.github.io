@@ -157,6 +157,35 @@
                                     </div>
                                 </form>
 
+                                <details id="gm-slots" class="gm-manual">
+                                    <summary>Named groups <span id="gm-slots-badge" class="gm-pill"></span></summary>
+                                    <p class="gm-hint" style="margin-top: 0.5rem;">
+                                        When the groups are fixed places (tables, rooms, stations),
+                                        name them here, one per line. Every round then fills the same
+                                        named groups, and also moves people to ones they haven't been
+                                        in yet. Turn it off to go back to numbered groups.
+                                    </p>
+                                    <form id="gm-slots-form" style="margin-top: 0.75rem;">
+                                        <textarea id="gm-slots-text" class="gm-input gm-textarea" rows="4"
+                                                  placeholder="Patio&#10;Kitchen&#10;Living room"
+                                                  aria-label="Group names, one per line" spellcheck="false"></textarea>
+                                        <div class="gm-round-row" style="margin-top: 0.75rem;">
+                                            <label class="gm-field">
+                                                <span>When they conflict, prefer</span>
+                                                <select id="gm-slot-weight" class="gm-input gm-select">
+                                                    <option value="1">Meeting new people</option>
+                                                    <option value="3">A balance of both</option>
+                                                    <option value="10">Moving to a new group</option>
+                                                </select>
+                                            </label>
+                                            <div class="gm-round-actions">
+                                                <button class="btn btn-primary" type="submit">Save names</button>
+                                                <button id="gm-slots-off" class="btn btn-secondary" type="button">Turn off</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </details>
+
                                 <details id="gm-manual" class="gm-manual">
                                     <summary>Record a round that already happened</summary>
                                     <p class="gm-hint" style="margin-top: 0.5rem;">
@@ -164,6 +193,7 @@
                                         solver knows who has already met. One group per line, names
                                         separated by commas. People not on the roster yet will be
                                         added after you confirm.
+                                        <span id="gm-manual-slots-hint"></span>
                                     </p>
                                     <form id="gm-manual-form" style="margin-top: 0.75rem;">
                                         <textarea id="gm-manual-text" class="gm-input gm-textarea" rows="4"
@@ -191,6 +221,15 @@
                                     <span class="gm-hint">Times each pair has shared a group</span>
                                 </div>
                                 <div id="gm-matrix" class="gm-matrix-wrap"></div>
+                            </section>
+
+                            <!-- Time in each named group -->
+                            <section id="gm-visits-card" class="gm-card" hidden>
+                                <div class="gm-card-head">
+                                    <h2 class="gm-card-title">Time in each group</h2>
+                                    <span class="gm-hint">Rounds each person has spent in each named group</span>
+                                </div>
+                                <div id="gm-visits" class="gm-matrix-wrap"></div>
                             </section>
 
                             <!-- History -->

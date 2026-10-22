@@ -1,4 +1,4 @@
-/** v2026-10-06 */
+/** v2026-10-22 */
 /**
  * Group Maker — Vanilla JS client for the balanced_groups API.
  *
@@ -9,6 +9,10 @@
  * every system and lists them all.
  *
  * `?g=<id>` picks a system; without it the server's first system is shown.
+ *
+ * A system may name its groups (`state.slots`, e.g. tables or rooms). Then
+ * group i of every round is that named place, the server picks the group
+ * count, and rounds also rotate people through the places.
  *
  * The script is idempotent so it can run again after an HTMX page swap.
  * Point it at a different server for local testing:
@@ -100,8 +104,17 @@
   var revealCode   = $('gm-reveal-code');
   var revealCopy   = $('gm-reveal-copy');
   var revealClose  = $('gm-reveal-close');
+  var slotsDetails = $('gm-slots');
+  var slotsForm    = $('gm-slots-form');
+  var slotsText    = $('gm-slots-text');
+  var slotsBadge   = $('gm-slots-badge');
+  var slotWeightEl = $('gm-slot-weight');
+  var slotsOff     = $('gm-slots-off');
+  var visitsCard   = $('gm-visits-card');
+  var visitsEl     = $('gm-visits');
+  var manualSlotsHint = $('gm-manual-slots-hint');
 
-  var state = { system: null, members: [], familiarity: [], history: [], rounds: 0, can_edit: false, locked: false };
+  var state = { system: null, members: [], familiarity: [], history: [], rounds: 0, can_edit: false, locked: false, slots: null, slot_visits: null };
   var systems = []; // [{id, name, members, rounds, locked}], only known to the admin
   var lastRound = null; // groups from the most recent action
   var busy = false;
@@ -111,6 +124,11 @@
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  /** Label for group `i`: its name when the groups are named, else "Group 3". */
+  function groupLabel(i) {
+    return state.slots && state.slots[i] !== undefined ? state.slots[i] : 'Group ' + (i + 1);
   }
 
   function joinNames(list) {
@@ -232,7 +250,7 @@
       renderAll();
     }).catch(function (err) {
       if (err.status === 404 && systemId) {
-        state = { system: null, members: [], familiarity: [], history: [], rounds: 0 };
+        state = { system: null, members: [], familiarity: [], history: [], rounds: 0, slots: null, slot_visits: null };
         lastRound = null;
         renderAll();
         setStatus("This link points to a group system that doesn't exist any more.", 'error');
@@ -297,8 +315,10 @@
     renderSystems();
     renderMembers();
     renderRoundControls();
+    renderSlots();
     renderLatest();
     renderMatrix();
+    renderVisits();
     renderHistory();
   }
 
@@ -335,13 +355,62 @@
 
   function renderRoundControls() {
     var n = state.members.length;
-    groupCountEl.max = Math.max(1, n);
+    var named = state.slots;
+    // With named groups the server uses one group per name.
+    groupCountEl.disabled = !!named;
+    groupCountEl.max = Math.max(1, named ? named.length : n);
+    if (named) groupCountEl.value = named.length;
     var g = parseInt(groupCountEl.value, 10) || 1;
-    if (g > n && n > 0) { g = n; groupCountEl.value = g; }
-    if (n === 0) { sizeHint.textContent = ''; undoBtn.disabled = true; return; }
-    var lo = Math.floor(n / g), hi = Math.ceil(n / g);
-    sizeHint.textContent = lo === hi ? 'Groups of ' + lo : 'Groups of ' + lo + '–' + hi;
+    if (!named && g > n && n > 0) { g = n; groupCountEl.value = g; }
     undoBtn.disabled = state.rounds === 0;
+    if (n === 0) { sizeHint.textContent = ''; return; }
+    if (named && g > n) { sizeHint.textContent = 'Add at least ' + g + ' people to fill every named group'; return; }
+    var lo = Math.floor(n / g), hi = Math.ceil(n / g);
+    sizeHint.textContent = (named ? 'Named groups of ' : 'Groups of ') + (lo === hi ? lo : lo + '–' + hi);
+  }
+
+  function renderSlots() {
+    var named = state.slots;
+    slotsBadge.textContent = named ? named.length + ' on' : '';
+    slotsOff.disabled = !named;
+    // Don't clobber names being typed.
+    if (document.activeElement !== slotsText) slotsText.value = named ? named.join('\n') : '';
+    var w = String(state.slot_weight === undefined ? 3 : state.slot_weight);
+    if (!slotWeightEl.querySelector('option[value="' + w + '"]')) {
+      var opt = document.createElement('option');
+      opt.value = w;
+      opt.textContent = 'Custom (' + w + ')';
+      slotWeightEl.appendChild(opt);
+    }
+    slotWeightEl.value = w;
+    manualSlotsHint.textContent = named
+      ? 'With named groups, start a line with the group\'s name and a colon (' + named[0] + ': Alice, Bob); lines without one fill the groups in order, and groups you leave out were empty.'
+      : '';
+  }
+
+  function renderVisits() {
+    var named = state.slots, visits = state.slot_visits;
+    visitsCard.hidden = !named;
+    if (!named) { visitsEl.innerHTML = ''; return; }
+    if (!state.members.length || !visits) {
+      visitsEl.innerHTML = '<p class="gm-empty">No one on the roster yet.</p>';
+      return;
+    }
+    var max = 0;
+    visits.forEach(function (row) { row.forEach(function (v) { if (v > max) max = v; }); });
+    var html = '<table class="gm-matrix"><thead><tr><th></th>';
+    named.forEach(function (n) { html += '<th scope="col"><span>' + esc(n) + '</span></th>'; });
+    html += '</tr></thead><tbody>';
+    state.members.forEach(function (name, m) {
+      html += '<tr><th scope="row">' + esc(name) + '</th>';
+      named.forEach(function (slot, i) {
+        var v = visits[m][i];
+        html += '<td class="gm-cell" style="--p:' + (max ? v / max : 0).toFixed(3) + '" title="' +
+          esc(name) + ' in ' + esc(slot) + ': ' + v + (v === 1 ? ' round' : ' rounds') + '">' + (v || '') + '</td>';
+      });
+      html += '</tr>';
+    });
+    visitsEl.innerHTML = html + '</tbody></table>';
   }
 
   function renderLatest() {
@@ -352,12 +421,12 @@
     }
     latestEl.innerHTML = lastRound.map(function (group, i) {
       return '<div class="gm-group">' +
-        '<div class="gm-group-label">Group ' + (i + 1) + '</div>' +
+        '<div class="gm-group-label">' + esc(groupLabel(i)) + '</div>' +
         '<ul class="gm-group-list">' +
-          group.map(function (name) {
+          (group.length ? group.map(function (name) {
             var gone = state.members.indexOf(name) === -1;
             return '<li' + (gone ? ' class="gm-gone" title="No longer on the roster"' : '') + '>' + esc(name) + '</li>';
-          }).join('') +
+          }).join('') : '<li class="gm-empty">Nobody</li>') +
         '</ul></div>';
     }).join('');
   }
@@ -402,7 +471,10 @@
       var number = state.history.length - idx;
       return '<div class="gm-history-round"><div class="gm-history-label">Round ' + number + '</div>' +
         '<div class="gm-history-groups">' +
-          round.map(function (g) { return '<span class="gm-history-group">' + g.map(esc).join(', ') + '</span>'; }).join('') +
+          round.map(function (g, i) {
+            if (!g.length) return '';
+            return '<span class="gm-history-group">' + (state.slots ? esc(groupLabel(i)) + ': ' : '') + g.map(esc).join(', ') + '</span>';
+          }).join('') +
         '</div></div>';
     }).join('');
   }
@@ -419,13 +491,13 @@
       rows.push(['Round', 'Group', 'Member']);
       state.history.forEach(function (round, r) {
         round.forEach(function (group, g) {
-          group.forEach(function (name) { rows.push([r + 1, g + 1, name]); });
+          group.forEach(function (name) { rows.push([r + 1, state.slots ? groupLabel(g) : g + 1, name]); });
         });
       });
     } else if (kind === 'wide') {
       var width = state.history.reduce(function (m, round) { return Math.max(m, round.length); }, 0);
       var head = ['Round'];
-      for (var i = 1; i <= width; i++) head.push('Group ' + i);
+      for (var i = 0; i < width; i++) head.push(groupLabel(i));
       rows.push(head);
       state.history.forEach(function (round, r) {
         var row = [r + 1];
@@ -487,20 +559,42 @@
   });
 
   // ——— Manual round parsing ———
-  /** "A, B\nC; D" → [["A","B"],["C","D"]]. Returns {groups} or {error}. */
+  /**
+   * "A, B\nC; D" → [["A","B"],["C","D"]]. Returns {groups} or {error}.
+   * With named groups the result has one entry per name (empty if unused):
+   * "Kitchen: A, B" goes to Kitchen, and unlabelled lines fill the rest in order.
+   */
   function parseManualGroups(text) {
-    var groups = [];
+    var named = state.slots;
+    var groups = named ? named.map(function () { return null; }) : [];
     var seen = {};
     var lines = text.split(/\r?\n/);
     for (var i = 0; i < lines.length; i++) {
-      var names = lines[i].split(/[,;\t]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var line = lines[i];
+      var at = -1;
+      var colon = named ? line.indexOf(':') : -1;
+      if (colon > 0) {
+        var label = line.slice(0, colon).trim().toLowerCase();
+        at = named.findIndex(function (n) { return n.toLowerCase() === label; });
+        if (at !== -1) line = line.slice(colon + 1);
+      }
+      var names = line.split(/[,;\t]/).map(function (s) { return s.trim(); }).filter(Boolean);
       if (!names.length) continue;
+      if (named) {
+        if (at === -1) at = groups.indexOf(null);
+        if (at === -1) return { error: 'There are only ' + named.length + ' named groups; label each line with its group, e.g. ' + named[0] + ': Alice, Bob' };
+        if (groups[at]) return { error: named[at] + ' is listed twice.' };
+      }
       for (var j = 0; j < names.length; j++) {
         var key = names[j].toLowerCase();
         if (seen[key]) return { error: names[j] + ' appears more than once.' };
         seen[key] = true;
       }
-      groups.push(names);
+      if (named) groups[at] = names; else groups.push(names);
+    }
+    if (named) {
+      if (!Object.keys(seen).length) return { error: 'Type at least one group, one per line.' };
+      return { groups: groups.map(function (g) { return g || []; }) };
     }
     if (!groups.length) return { error: 'Type at least one group, one per line.' };
     return { groups: groups };
@@ -721,9 +815,32 @@
 
   roundForm.addEventListener('submit', function (e) {
     e.preventDefault();
+    var done = function () { return 'Round ' + state.rounds + ' created.'; };
+    if (state.slots) { mutate('POST', sys('/api/rounds'), {}, done); return; }
     var g = parseInt(groupCountEl.value, 10);
     if (!g || g < 1) return;
-    mutate('POST', sys('/api/rounds'), { group_count: g }, function () { return 'Round ' + state.rounds + ' created.'; });
+    mutate('POST', sys('/api/rounds'), { group_count: g }, done);
+  });
+
+  slotsForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var names = slotsText.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!names.length) { setStatus('Type at least one group name, or choose Turn off.', 'error'); return; }
+    var lower = names.map(function (n) { return n.toLowerCase(); });
+    var dup = names.filter(function (n, i) { return lower.indexOf(n.toLowerCase()) !== i; })[0];
+    if (dup) { setStatus(dup + ' appears more than once.', 'error'); return; }
+    if (state.slots && state.rounds && names.length !== state.slots.length &&
+        !window.confirm('Groups are matched to names by position, so past rounds stay with the group in the same place in the list. Continue?')) return;
+    mutate('POST', sys('/api/slots'), { slots: names, slot_weight: parseInt(slotWeightEl.value, 10) },
+      'Saved ' + names.length + ' named groups. New rounds will rotate people through them.');
+  });
+
+  slotsOff.addEventListener('click', function () {
+    if (!state.slots) return;
+    if (!window.confirm('Turn off named groups? Rounds go back to numbered groups. Past rounds are kept.')) return;
+    mutate('POST', sys('/api/slots'), { slots: null }, 'Named groups turned off.').then(function (data) {
+      if (data) slotsDetails.open = false;
+    });
   });
 
   manualForm.addEventListener('submit', function (e) {
