@@ -1,4 +1,4 @@
-/** v2026-10-22 */
+/** v2026-10-22b */
 /**
  * Group Maker — Vanilla JS client for the balanced_groups API.
  *
@@ -104,12 +104,12 @@
   var revealCode   = $('gm-reveal-code');
   var revealCopy   = $('gm-reveal-copy');
   var revealClose  = $('gm-reveal-close');
-  var slotsDetails = $('gm-slots');
+  var slotsToggle  = $('gm-slots-toggle');
+  var slotsSave    = $('gm-slots-save');
   var slotsForm    = $('gm-slots-form');
   var slotsText    = $('gm-slots-text');
   var slotsBadge   = $('gm-slots-badge');
   var slotWeightEl = $('gm-slot-weight');
-  var slotsOff     = $('gm-slots-off');
   var visitsCard   = $('gm-visits-card');
   var visitsEl     = $('gm-visits');
   var manualSlotsHint = $('gm-manual-slots-hint');
@@ -369,12 +369,18 @@
     sizeHint.textContent = (named ? 'Named groups of ' : 'Groups of ') + (lo === hi ? lo : lo + '–' + hi);
   }
 
+  /** Ticking the box opens the names form; rotation is on once names are saved. */
   function renderSlots() {
     var named = state.slots;
-    slotsBadge.textContent = named ? named.length + ' on' : '';
-    slotsOff.disabled = !named;
+    slotsBadge.textContent = named ? 'on, ' + named.length + ' groups' : '';
+    if (named) slotsToggle.checked = true;
+    slotsForm.hidden = !slotsToggle.checked;
+    slotsSave.textContent = named ? 'Save changes' : 'Turn on rotation';
     // Don't clobber names being typed.
-    if (document.activeElement !== slotsText) slotsText.value = named ? named.join('\n') : '';
+    if (document.activeElement !== slotsText) {
+      if (named) slotsText.value = named.join('\n');
+      else if (!slotsToggle.checked) slotsText.value = '';
+    }
     var w = String(state.slot_weight === undefined ? 3 : state.slot_weight);
     if (!slotWeightEl.querySelector('option[value="' + w + '"]')) {
       var opt = document.createElement('option');
@@ -832,14 +838,30 @@
     if (state.slots && state.rounds && names.length !== state.slots.length &&
         !window.confirm('Groups are matched to names by position, so past rounds stay with the group in the same place in the list. Continue?')) return;
     mutate('POST', sys('/api/slots'), { slots: names, slot_weight: parseInt(slotWeightEl.value, 10) },
-      'Saved ' + names.length + ' named groups. New rounds will rotate people through them.');
+      'Rotation is on for ' + names.length + ' groups. New rounds will move people through them.');
   });
 
-  slotsOff.addEventListener('click', function () {
-    if (!state.slots) return;
-    if (!window.confirm('Turn off named groups? Rounds go back to numbered groups. Past rounds are kept.')) return;
-    mutate('POST', sys('/api/slots'), { slots: null }, 'Named groups turned off.').then(function (data) {
-      if (data) slotsDetails.open = false;
+  slotsToggle.addEventListener('change', function () {
+    if (slotsToggle.checked) {
+      // Start from the current number of groups so there is something to rename.
+      if (!state.slots && !slotsText.value.trim()) {
+        var g = parseInt(groupCountEl.value, 10) || 2;
+        var lines = [];
+        for (var i = 1; i <= g; i++) lines.push('Group ' + i);
+        slotsText.value = lines.join('\n');
+      }
+      renderSlots();
+      try { slotsText.focus(); } catch (_) {}
+      return;
+    }
+    if (!state.slots) { renderSlots(); return; }
+    if (!window.confirm('Turn off rotation? Rounds go back to numbered groups. Past rounds are kept.')) {
+      slotsToggle.checked = true;
+      return;
+    }
+    mutate('POST', sys('/api/slots'), { slots: null }, 'Rotation turned off.').then(function (data) {
+      if (!data) slotsToggle.checked = !!state.slots;
+      renderSlots();
     });
   });
 

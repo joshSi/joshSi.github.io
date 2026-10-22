@@ -1060,6 +1060,22 @@ a:focus-visible {
   color: var(--color-fg);
 }
 
+.gm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.gm-toggle input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
+}
+
 .gm-textarea {
   display: block;
   width: 100%;

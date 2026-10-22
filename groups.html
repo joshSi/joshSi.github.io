@@ -7,7 +7,7 @@
     <link rel="canonical" href="https://joshsi.com/groups">
     <meta name="description" content="Split a roster into balanced groups round after round, maximising new pairings. Backed by the balanced_groups Zig library.">
     <link rel="icon" href="/assets/favicon.ico">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css?v=2026-10-22b">
     <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -157,18 +157,21 @@
                                     </div>
                                 </form>
 
-                                <details id="gm-slots" class="gm-manual">
-                                    <summary>Named groups <span id="gm-slots-badge" class="gm-pill"></span></summary>
-                                    <p class="gm-hint" style="margin-top: 0.5rem;">
-                                        When the groups are fixed places (tables, rooms, stations),
-                                        name them here, one per line. Every round then fills the same
-                                        named groups, and also moves people to ones they haven't been
-                                        in yet. Turn it off to go back to numbered groups.
+                                <div id="gm-slots" class="gm-manual">
+                                    <label class="gm-toggle">
+                                        <input id="gm-slots-toggle" type="checkbox">
+                                        <span>Rotate people through fixed groups</span>
+                                        <span id="gm-slots-badge" class="gm-pill"></span>
+                                    </label>
+                                    <p class="gm-hint" style="margin-top: 0.375rem;">
+                                        For groups that are places (tables, rooms, stations): every round
+                                        fills the same named groups, and moves people to ones they haven't
+                                        been in yet.
                                     </p>
-                                    <form id="gm-slots-form" style="margin-top: 0.75rem;">
-                                        <textarea id="gm-slots-text" class="gm-input gm-textarea" rows="4"
-                                                  placeholder="Patio&#10;Kitchen&#10;Living room"
-                                                  aria-label="Group names, one per line" spellcheck="false"></textarea>
+                                    <form id="gm-slots-form" style="margin-top: 0.75rem;" hidden>
+                                        <label class="gm-field" for="gm-slots-text"><span>Group names, one per line</span></label>
+                                        <textarea id="gm-slots-text" class="gm-input gm-textarea" rows="4" style="margin-top: 0.375rem;"
+                                                  placeholder="Patio&#10;Kitchen&#10;Living room" spellcheck="false"></textarea>
                                         <div class="gm-round-row" style="margin-top: 0.75rem;">
                                             <label class="gm-field">
                                                 <span>When they conflict, prefer</span>
@@ -179,12 +182,11 @@
                                                 </select>
                                             </label>
                                             <div class="gm-round-actions">
-                                                <button class="btn btn-primary" type="submit">Save names</button>
-                                                <button id="gm-slots-off" class="btn btn-secondary" type="button">Turn off</button>
+                                                <button id="gm-slots-save" class="btn btn-primary" type="submit">Turn on rotation</button>
                                             </div>
                                         </div>
                                     </form>
-                                </details>
+                                </div>
 
                                 <details id="gm-manual" class="gm-manual">
                                     <summary>Record a round that already happened</summary>
@@ -251,7 +253,7 @@
                             </p>
                         </div>
 
-                        <script src="/js/groups.js?v=2026-10-22"></script>
+                        <script src="/js/groups.js?v=2026-10-22b"></script>
                     </div>
                 </div>
             </div>
