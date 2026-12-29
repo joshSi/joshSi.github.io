@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FlowNote — Josh Si</title>
+    <title>FlowNote Mini-DAW — Josh Si</title>
     <link rel="canonical" href="https://joshsi.com/flownote">
-    <meta name="description" content="Write music in FlowNote, a text notation built for fast transcription, then play it in the browser or download it as a MIDI file.">
+    <meta name="description" content="Write music in FlowNote, visualize it live in Piano Roll and Staff notation, mix tracks, and play or export MIDI right in the browser.">
     <link rel="icon" href="/assets/favicon.ico">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css?v=2026-12-29">
     <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -31,63 +31,147 @@
                 </div>
             </div>
         </div>
-        <div class="container-outer" style="padding-top: 1rem; padding-bottom: 4rem;">
-            <div class="container-inner-wrap" style="width: 100%;">
-                <div class="container-inner">
-                    <div class="container-content">
 
-                        <div id="fn-app" class="fade-in fade-in-delay-1">
+        <div class="fn-page-outer">
+            <div id="fn-app" class="fn-daw fade-in fade-in-delay-1">
 
-                            <header class="gm-header">
-                                <div>
-                                    <h1 class="gm-title">FlowNote</h1>
-                                    <p class="text-body" style="margin-top: 0.5rem; max-width: 40rem;">
-                                        Write music as plain text, then hear it and take the MIDI file.
-                                        Scores are compiled on the server by
-                                        <a href="https://codeberg.org/joshSi/conductor" target="_blank" rel="noopener noreferrer">conductor</a>
-                                        and played here with a SoundFont. New to the notation? Start with
-                                        the <a href="https://codeberg.org/joshSi/conductor/src/branch/main/flownote.md" target="_blank" rel="noopener noreferrer">syntax reference</a>.
-                                    </p>
-                                </div>
-                            </header>
+                <!-- Compact Title & Local Docs Strip -->
+                <header class="fn-daw-head">
+                    <div class="fn-daw-head-left">
+                        <h1 class="fn-daw-title">FlowNote</h1>
+                        <span class="fn-daw-sub">Web Mini-DAW · Live Piano Roll, Staff &amp; SoundFont playback</span>
+                    </div>
+                    <div class="fn-daw-head-right">
+                        <button id="fn-ref-toggle" class="fn-tb-btn" type="button" title="Toggle quick syntax cheat sheet">Quick Ref</button>
+                        <a class="fn-tb-btn" href="/flownote-reference.html" hx-get="/flownote-reference.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Syntax Reference</a>
+                    </div>
+                </header>
 
-                            <section class="gm-card fn-card">
-                                <label class="fn-label" for="fn-source">Score</label>
-                                <textarea id="fn-source" class="gm-input fn-source" spellcheck="false" autocomplete="off"
-                                    autocorrect="off" autocapitalize="off" rows="14"
-                                    aria-describedby="fn-status"></textarea>
+                <!-- Quick Reference Drawer -->
+                <aside id="fn-ref-drawer" class="fn-ref-drawer" hidden>
+                    <div class="fn-ref-drawer-head">
+                        <span>FlowNote Quick Reference</span>
+                        <div class="fn-ref-drawer-actions">
+                            <a href="/flownote-reference.html" hx-get="/flownote-reference.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Full documentation →</a>
+                            <button id="fn-ref-close" class="fn-tb-btn" type="button" aria-label="Close quick reference">✕</button>
+                        </div>
+                    </div>
+                    <pre id="fn-ref-pre" class="fn-ref-pre"></pre>
+                </aside>
 
-                                <div class="fn-controls">
-                                    <button id="fn-play" class="btn btn-primary" type="button">Play</button>
-                                    <button id="fn-stop" class="btn btn-secondary" type="button" disabled>Stop</button>
-                                    <label class="fn-tempo">
-                                        Tempo
-                                        <input id="fn-bpm" class="gm-input gm-input-sm" type="number" min="20" max="400" step="1"
-                                            inputmode="numeric" placeholder="from score" aria-label="Tempo override in BPM">
-                                        <span class="fn-unit">BPM</span>
-                                    </label>
-                                    <span class="fn-spacer"></span>
-                                    <a id="fn-download" class="btn btn-secondary fn-disabled" download aria-disabled="true">Download .mid</a>
-                                    <button id="fn-share" class="btn btn-secondary" type="button" disabled
-                                        title="Copy a link that reopens this score for the next 24 hours">Copy link</button>
-                                </div>
+                <!-- DAW Shell -->
+                <div class="fn-shell">
 
-                                <div class="fn-transport" id="fn-transport" hidden>
-                                    <input id="fn-seek" class="fn-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Playback position">
-                                    <span id="fn-time" class="fn-time">0:00 / 0:00</span>
-                                </div>
-
-                                <p id="fn-status" class="gm-status" role="status" aria-live="polite"></p>
-                                <p class="fn-note">Ctrl/Cmd + Enter plays. Links and downloads are kept for 24 hours after your last compile.</p>
-                            </section>
-
+                    <!-- Toolbar -->
+                    <div class="fn-toolbar" role="toolbar" aria-label="DAW controls">
+                        <div class="fn-tb-group">
+                            <button id="fn-play" class="fn-tb-btn fn-tb-primary" type="button" title="Play / Pause (Ctrl/Cmd+Enter)">▶ Play</button>
+                            <button id="fn-stop" class="fn-tb-btn" type="button" title="Stop &amp; Rewind (Ctrl/Cmd+.)">■ Stop</button>
+                            <button id="fn-loop" class="fn-tb-btn" type="button" aria-pressed="false" title="Toggle Loop (Ctrl/Cmd+L)">↻ Loop</button>
+                            <button id="fn-follow" class="fn-tb-btn is-active" type="button" aria-pressed="true" title="Follow playhead">↦ Follow</button>
                         </div>
 
-                        <script src="/js/flownote.js"></script>
+                        <div class="fn-lcd" id="fn-lcd" aria-live="off">BAR 001.1 · 120 BPM · 4/4</div>
+
+                        <label class="fn-tb-bpm" title="Override score tempo (blank uses // TEMPO:)">
+                            <span>BPM</span>
+                            <input id="fn-bpm" class="fn-bpm-input" type="number" min="20" max="400" step="1" inputmode="numeric" placeholder="auto" aria-label="Tempo override in BPM">
+                        </label>
+
+                        <div class="fn-seg" role="group" aria-label="Visualizer mode">
+                            <button type="button" class="fn-seg-btn" data-fn-view="pianoroll" title="Piano Roll (Ctrl/Cmd+1)">Piano Roll</button>
+                            <button type="button" class="fn-seg-btn" data-fn-view="staff" title="Staff Notation (Ctrl/Cmd+2)">Staff</button>
+                            <button type="button" class="fn-seg-btn is-active" data-fn-view="split" title="Split View (Ctrl/Cmd+3)">Split</button>
+                        </div>
+
+                        <span class="fn-tb-spacer"></span>
+
+                        <div class="fn-tb-group">
+                            <select id="fn-preset" class="fn-tb-select" aria-label="Load example preset"></select>
+
+                            <select id="fn-output-mode" class="fn-tb-select" aria-label="Audio output mode" title="Audio output">
+                                <option value="synth">Synth (SF3)</option>
+                                <option value="midi">Web MIDI</option>
+                            </select>
+                            <select id="fn-midi-port" class="fn-tb-select" aria-label="MIDI output port" hidden></select>
+
+                            <button id="fn-import-btn" class="fn-tb-btn" type="button" title="Import .fn score, .mid file, or local .sf2/.sf3 SoundFont">Import</button>
+                            <input id="fn-import-file" type="file" accept=".fn,.txt,.mid,.midi,.sf2,.sf3" hidden>
+
+                            <button id="fn-export-midi" class="fn-tb-btn" type="button" disabled title="Download Standard MIDI with instrument programs">Export .mid</button>
+                            <button id="fn-export-mod" class="fn-tb-btn" type="button" disabled title="Download Modular MIDI (channels only, for external DAWs)">DAW .mid</button>
+                            <button id="fn-export-fn" class="fn-tb-btn" type="button" title="Download FlowNote source file">.fn</button>
+                            <button id="fn-share" class="fn-tb-btn" type="button" disabled title="Copy a 24-hour share link">Share</button>
+                        </div>
+                    </div>
+
+                    <!-- Main Resizable Workspace -->
+                    <div id="fn-workspace" class="fn-workspace">
+
+                        <!-- Left Pane: Syntax-Highlighted FlowNote Editor -->
+                        <section id="fn-editor-pane" class="fn-editor-pane" aria-label="FlowNote source editor">
+                            <div class="fn-editor-wrap">
+                                <div id="fn-gutter" class="fn-gutter" aria-hidden="true">1</div>
+                                <div class="fn-editor-stage">
+                                    <div id="fn-active-line-bg" class="fn-line-band fn-line-active" aria-hidden="true"></div>
+                                    <div id="fn-error-line-bg" class="fn-line-band fn-line-error" aria-hidden="true" hidden></div>
+                                    <pre id="fn-highlight" class="fn-highlight" aria-hidden="true"></pre>
+                                    <textarea id="fn-source" class="fn-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="FlowNote score source"></textarea>
+                                </div>
+                            </div>
+                            <button id="fn-error-bar" class="fn-error-bar" type="button" hidden title="Click to jump to error line"></button>
+                            <div class="fn-pane-footer">
+                                <span id="fn-cursor-pos" class="fn-mono-dim">Ln 1, Col 1</span>
+                                <span class="fn-tb-spacer"></span>
+                                <button id="fn-wrap-toggle" class="fn-mini-btn" type="button" title="Toggle word wrap">Wrap</button>
+                                <button id="fn-auto-toggle" class="fn-mini-btn is-active" type="button" title="Auto-compile while typing">Auto</button>
+                                <button id="fn-compile-btn" class="fn-mini-btn" type="button" title="Recompile now">Compile</button>
+                                <span id="fn-compile-status" class="fn-badge">Ready</span>
+                            </div>
+                        </section>
+
+                        <!-- Vertical Splitter -->
+                        <div id="fn-main-splitter" class="fn-splitter fn-splitter-v" role="separator" aria-orientation="vertical" aria-label="Resize editor and visualizer"></div>
+
+                        <!-- Right Pane: Track Bar + Piano Roll / Staff + Status Bar -->
+                        <section id="fn-right-pane" class="fn-right-pane" aria-label="Music visualizer">
+                            <div id="fn-track-bar" class="fn-track-bar" role="region" aria-label="Tracks"></div>
+
+                            <div id="fn-music-container" class="fn-music-container">
+                                <div id="fn-pr-wrap" class="fn-canvas-wrap">
+                                    <canvas id="fn-pr-canvas" class="fn-canvas"></canvas>
+                                </div>
+                                <div id="fn-music-splitter" class="fn-splitter fn-splitter-h" role="separator" aria-orientation="horizontal" aria-label="Resize Piano Roll and Staff"></div>
+                                <div id="fn-staff-wrap" class="fn-canvas-wrap">
+                                    <canvas id="fn-staff-canvas" class="fn-canvas"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="fn-pane-footer fn-music-footer">
+                                <span id="fn-hover-info" class="fn-hover-info"></span>
+                                <span class="fn-tb-spacer"></span>
+                                <button id="fn-vel-btn" class="fn-mini-btn is-active" type="button" title="Toggle velocity lane">Vel</button>
+                                <button id="fn-fit-btn" class="fn-mini-btn" type="button" title="Fit score to view">Fit</button>
+                                <label class="fn-zoom-wrap" title="Horizontal zoom">
+                                    <input id="fn-zoom-slider" class="fn-zoom-slider" type="range" min="20" max="240" value="60" step="2" aria-label="Horizontal zoom">
+                                </label>
+                            </div>
+                        </section>
+
                     </div>
                 </div>
+
+                <div id="fn-toast" class="fn-toast" role="status" aria-live="polite"></div>
+                <div id="fn-drop-overlay" class="fn-drop-overlay" hidden>
+                    <div class="fn-drop-box">Drop <strong>.fn</strong> score, <strong>.mid</strong> file, or <strong>.sf2/.sf3</strong> SoundFont</div>
+                </div>
+
             </div>
         </div>
+
+        <script src="/js/flownote-highlight.js?v=2026-12-29"></script>
+        <script src="/js/flownote-canvas.js?v=2026-12-29"></script>
+        <script src="/js/flownote.js?v=2026-12-29"></script>
     </div>
 
 </body>

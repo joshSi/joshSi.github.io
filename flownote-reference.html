@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowNote Syntax Reference — Josh Si</title>
+    <link rel="canonical" href="https://joshsi.com/flownote-reference">
+    <meta name="description" content="Complete specification and syntax reference for FlowNote, a compact text-based music notation language.">
+    <link rel="icon" href="/assets/favicon.ico">
+    <link rel="stylesheet" href="/css/style.css?v=2026-12-29">
+    <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <div id="main-content">
+        <div class="container-outer site-nav-outer">
+            <div class="container-inner-wrap">
+                <div class="container-inner">
+                    <div class="container-content">
+                        <nav class="site-nav fade-in" aria-label="Primary">
+                        <a href="/" class="site-nav-brand" hx-get="/" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Josh Si</a>
+                        <div class="site-nav-links">
+                            <a href="/memorize.html" hx-get="/memorize.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Memorize</a>
+                            <a href="/groups.html" hx-get="/groups.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Groups</a>
+                            <a href="/flownote.html" hx-get="/flownote.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true" aria-current="page">FlowNote</a>
+                            <a href="https://quizi.joshsi.com" target="_blank" rel="noopener noreferrer">Quizi<span class="site-nav-ext" aria-hidden="true">↗</span></a>
+                            <a href="https://git.joshsi.com" target="_blank" rel="noopener noreferrer">Git<span class="site-nav-ext" aria-hidden="true">↗</span></a>
+                        </div>
+                    </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-outer" style="padding-top: 1rem; padding-bottom: 4rem;">
+            <div class="container-inner-wrap" style="width: 100%;">
+                <div class="container-inner">
+                    <div class="container-content">
+
+                        <article class="fn-docs fade-in fade-in-delay-1">
+                            <header class="gm-header fn-docs-header">
+                                <div>
+                                    <p class="fn-docs-crumb">
+                                        <a href="/flownote.html" hx-get="/flownote.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">← Back to FlowNote Mini-DAW</a>
+                                    </p>
+                                    <h1 class="gm-title">FlowNote: Reference Documentation</h1>
+                                    <p class="text-body" style="margin-top: 0.5rem; max-width: 46rem;">
+                                        FlowNote is a compact, text-based music notation syntax designed to minimize transcription friction.
+                                        It uses standard ASCII characters and persistent ("sticky") state properties to eliminate syntactic redundancy.
+                                    </p>
+                                </div>
+                                <div class="gm-header-actions">
+                                    <a href="/flownote.html" class="btn btn-primary" hx-get="/flownote.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">Open Mini-DAW</a>
+                                </div>
+                            </header>
+
+                            <nav class="gm-card fn-docs-toc" aria-label="Contents">
+                                <div class="fn-docs-toc-title">On this page</div>
+                                <div class="fn-docs-toc-links">
+                                    <a href="#the-minimum">The Minimum</a>
+                                    <a href="#quick-syntax">Quick Syntax</a>
+                                    <a href="#sec-1">1. Pitch &amp; Octave</a>
+                                    <a href="#sec-2">2. Accidentals</a>
+                                    <a href="#sec-3">3. Duration</a>
+                                    <a href="#sec-4">4. Rests &amp; Ties</a>
+                                    <a href="#sec-5">5. Dynamics</a>
+                                    <a href="#sec-6">6. Expressive Marks</a>
+                                    <a href="#sec-7">7. Chords</a>
+                                    <a href="#sec-8">8. Groups &amp; Repeats</a>
+                                    <a href="#sec-9">9. Parallel Tracks</a>
+                                    <a href="#sec-10">10. Phrases</a>
+                                    <a href="#sec-11">11. Aliases</a>
+                                    <a href="#sec-12">12. Comments &amp; Directives</a>
+                                    <a href="#sec-13">13. Ensemble Scores</a>
+                                    <a href="#sec-14">14. Percussion</a>
+                                    <a href="#sec-15">15. Playback &amp; DAWs</a>
+                                    <a href="#examples">Examples</a>
+                                </div>
+                            </nav>
+
+                            <section class="gm-card fn-docs-body">
+                                <h2 id="the-minimum">The Minimum</h2>
+                                <p>A FlowNote file is a sequence of pitches. This is a complete piece:</p>
+                                <pre><code>c d e f g a b c'</code></pre>
+                                <p>Everything else is optional and has a default:</p>
+                                <div class="fn-docs-table-wrap">
+                                    <table class="fn-docs-table">
+                                        <thead>
+                                            <tr><th>Setting</th><th>Default</th><th>Change it with</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td>Duration</td><td>quarter note</td><td><code>/4</code>, <code>8</code>, <code>2.</code> … (<a href="#sec-3">Section 3</a>)</td></tr>
+                                            <tr><td>Dynamic</td><td><code>mf</code></td><td><code>{p}</code>, <code>&lt;</code>, <code>&gt;</code> (<a href="#sec-5">Section 5</a>)</td></tr>
+                                            <tr><td>Tempo</td><td>120 BPM</td><td><code>// TEMPO: 90</code> (<a href="#sec-12">Section 12</a>)</td></tr>
+                                            <tr><td>Meter</td><td>4/4</td><td><code>// TIME: 3/4</code> or <code>[A 3/4]</code> (<a href="#sec-12">Sections 12</a>, <a href="#sec-13">13</a>)</td></tr>
+                                            <tr><td>Key</td><td>C major, no key signature</td><td><code>{GM}</code>, <code>{Am}</code> (<a href="#sec-6">Section 6</a>)</td></tr>
+                                            <tr><td>Instrument</td><td>one piano track on channel 1</td><td><code>@piano</code>, <code>@vln = violin</code> (<a href="#sec-10">Sections 10</a>, <a href="#sec-13">13</a>)</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p>Every setting is <strong>sticky</strong>: once written it holds until it is written again. The layers build on each other but none is required: notes (Sections 1–4), expression (5–7), structure (8–11), comments (12), ensemble scores (13), percussion (14), playback (15).</p>
+
+                                <h2 id="quick-syntax">Quick Syntax Reference</h2>
+                                <div class="fn-docs-table-wrap">
+                                    <table class="fn-docs-table">
+                                        <thead>
+                                            <tr><th>Element</th><th>Syntax</th><th>Description</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td>Pitch</td><td><code>[a-g]</code>, <code>[A-G]</code></td><td>Lowercase is C4–B4; uppercase is one octave up (C5–B5).</td></tr>
+                                            <tr><td>Chord</td><td><code>[a-g][a-g]...</code></td><td>Simultaneous notes defined by sequential letters without spaces (e.g., <code>ceg</code>).</td></tr>
+                                            <tr><td>Accidental</td><td><code>#</code> or <code>-</code></td><td>Sharp or flat. Directly after the pitch letter.</td></tr>
+                                            <tr><td>Octave</td><td><code>,</code> or <code>'</code></td><td><code>,</code> shifts down one octave. <code>'</code> shifts up one octave. After any accidental.</td></tr>
+                                            <tr><td>Duration</td><td><code>[n]</code> or <code>/[n]</code></td><td>Sets persistent duration (e.g., <code>4</code> or <code>/4</code> for quarter). <code>0</code> explicitly repeats the active sticky duration.</td></tr>
+                                            <tr><td>Dot</td><td><code>.</code></td><td>Appended to duration for dotted notes (e.g., <code>4.</code>). A standalone dot without a number is shorthand for a dotted quarter note (<code>4.</code>).</td></tr>
+                                            <tr><td>Rest</td><td><code>r</code></td><td>Rest token. Inherits or accepts duration.</td></tr>
+                                            <tr><td>Tie</td><td><code>_</code></td><td>Binds a note/chord to the next note/chord of the same pitch.</td></tr>
+                                            <tr><td>Articulation</td><td><code>!</code>, <code>:</code></td><td>Accent or staccato appended to a note/chord.</td></tr>
+                                            <tr><td>Fermata</td><td><code>^</code></td><td>Holds a note, chord or rest 50% longer. Last suffix on the token.</td></tr>
+                                            <tr><td>Group</td><td><code>(...)</code></td><td>Encloses notes/chords into a unit. Modifiers: octaves, durations, repetitions, <code>[properties]</code>.</td></tr>
+                                            <tr><td>Phrase</td><td><code>|...|</code></td><td>Encloses notes, groups and <code>&amp;</code> tracks. Modifiers: octaves, dynamics, instruments, repetitions.</td></tr>
+                                            <tr><td>Repetition</td><td><code>*[n]</code></td><td>Repeats the preceding group, phrase or alias reference <code>n</code> times.</td></tr>
+                                            <tr><td>Parallel</td><td><code>&amp;</code></td><td>Starts a simultaneous track (in the file or inside a phrase).</td></tr>
+                                            <tr><td>Dynamics</td><td><code>{...}</code>, <code>&lt;</code>, <code>&gt;</code></td><td>Persistent volume states (e.g., <code>{p}</code>, <code>{f}</code>) and hairpins.</td></tr>
+                                            <tr><td>Expressive</td><td><code>{ped}</code>, <code>gliss</code>, etc.</td><td>Markings for pedal, tempo, key sigs, trills, and glissandos. See <a href="#sec-6">Section 6</a>.</td></tr>
+                                            <tr><td>Alias Assign</td><td><code>"name" =</code></td><td>Assigns a phrase, group or instrument to a reusable name.</td></tr>
+                                            <tr><td>Instrument</td><td><code>@name</code>, <code>@"alias"</code></td><td>Assigns an instrument to a phrase or alias reference.</td></tr>
+                                            <tr><td>Comment</td><td><code>//</code></td><td>Ignores the rest of the line, except the <code>TEMPO:</code> and <code>TIME:</code> directives.</td></tr>
+                                            <tr><td>Part</td><td><code>@vln = violin</code></td><td>Declares a part (one MIDI track) at the start of a line. See <a href="#sec-13">Section 13</a>.</td></tr>
+                                            <tr><td>Section</td><td><code>[A]</code>, <code>[B 3/4]</code></td><td>Starts a score system; optional meter.</td></tr>
+                                            <tr><td>Part line</td><td><code>vln: ... | ... |</code></td><td>One part's music in a section; <code>|</code> is a checked bar line.</td></tr>
+                                            <tr><td>Score</td><td><code>score: A B A*2</code></td><td>Order in which sections play.</td></tr>
+                                            <tr><td>Percussion</td><td><code>@kick = kick</code></td><td>Drum-kit instruments; any pitch is a hit on channel 10. See <a href="#sec-14">Section 14</a>.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <h2 id="language-spec">Language Specification</h2>
+
+                                <h3 id="sec-1">1. Pitch &amp; Octave Representation</h3>
+                                <p>Notes are instantiated using the alphabetic characters <code>a</code> through <code>g</code>.</p>
+                                <ul>
+                                    <li><strong>Base Octave (a - g):</strong> Lowercase letters are the middle octave (C4 to B4).</li>
+                                    <li><strong>Upper Octave (A - G):</strong> Uppercase letters are one octave up (C5 to B5). <code>C</code> is the same note as <code>c'</code>.</li>
+                                    <li><strong>Octave Modifiers:</strong> Octaves are shifted relative to the letter's octave, and stack. They apply to the one note they are written on; the next note starts from its own letter again.
+                                        <ul>
+                                            <li><code>,</code> : Shifts pitch down one octave.</li>
+                                            <li><code>'</code> : Shifts pitch up one octave.</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                                <p><strong>Examples:</strong> <code>c,</code> (C3), <code>c</code> (C4), <code>c'</code> or <code>C</code> (C5), <code>c''</code> or <code>C'</code> (C6).</p>
+
+                                <h3 id="sec-2">2. Accidentals</h3>
+                                <p>An accidental is written immediately after the pitch letter, before any octave mark, duration or articulation.</p>
+                                <ul>
+                                    <li><strong>Sharp:</strong> <code>#</code></li>
+                                    <li><strong>Flat:</strong> <code>-</code></li>
+                                </ul>
+                                <p>Without a key signature, every sharp or flat is written on the note. With one (<a href="#sec-6">Section 6</a>), notes without an accidental follow the key, and an explicit accidental always wins over it.</p>
+                                <p><strong>Examples:</strong> <code>f#</code> (F♯4), <code>b-</code> (B♭4), <code>F#</code> or <code>f#'</code> (F♯5).</p>
+
+                                <h3 id="sec-3">3. Duration &amp; Temporal States</h3>
+                                <p>Durations are written as a denominator: <code>n</code> or <code>/n</code> means a 1/n note, i.e. 4/n beats. The forward slash <code>/</code> prefix is optional (<code>4</code> and <code>/4</code> are both valid). The standard values are 1, 2, 4, 8, 16, 32; other integers give tuplets (<code>c/12 d e</code> is one beat of triplet eighths, <code>/6</code> a triplet quarter).</p>
+                                <p>For durations longer than a whole note, chain ties: <code>c1_c1</code> produces an 8-beat C.</p>
+                                <ul>
+                                    <li><strong>Default:</strong> Until a duration is written, notes are quarter notes.</li>
+                                    <li><strong>State Persistence ("Sticky" Duration):</strong> A duration declaration updates the temporal state of the current part or track. It applies to the current note and all subsequent notes until a new duration is declared. It flows through groups, phrases and bar lines: <code>(c d)/8 e</code> makes <code>e</code> an eighth too (see <a href="#sec-8">Section 8</a> for scoping).</li>
+                                    <li><strong>Repeat Last Duration (0 Notation):</strong> Using <code>0</code> as a duration explicitly repeats the current active sticky duration, regardless of what it is.</li>
+                                    <li><strong>Dotted Notes:</strong> A period <code>.</code> appended immediately after the duration integer increases the temporal value by 50%. A standalone dot <code>.</code> without a preceding number is evaluated exactly as <code>4.</code> (a dotted quarter note, or 1.5 beats) and does not stack multiplicatively.</li>
+                                    <li><strong>Suffix Order:</strong> A note or chord token is written in this order, each part optional: pitch letters, accidental, octave marks, duration (with dot), <code>[properties]</code>, articulation (<code>!</code> <code>:</code>), tie <code>_</code>, fermata <code>^</code>. E.g. <code>b-'/4.!_</code> is a dotted-quarter B♭5 with an accent, tied to the next B♭5.</li>
+                                </ul>
+                                <p><strong>Example:</strong> <code>c4 d e f8 g8. a0</code> (Quarter C, Quarter D, Quarter E, Eighth F, Dotted Eighth G, Dotted Eighth A).</p>
+                                <p><strong>Example:</strong> <code>c. d. e.</code> (Three consecutive dotted quarter notes, each 1.5 beats long).</p>
+
+                                <h3 id="sec-4">4. Rests &amp; Ties</h3>
+                                <ul>
+                                    <li><strong>Rests (<code>r</code>):</strong> Rests function identically to pitch tokens regarding temporal state, and take the same duration and fermata suffixes. Example: <code>r/4</code> (Quarter rest), <code>r/1^</code> (Held whole rest).</li>
+                                    <li><strong>Ties (<code>_</code>):</strong> An underscore joins a note or chord to the next note or chord of the same pitch in the same part or track, across bar lines and sections. It goes on a note or chord, never on a group or phrase. Example: <code>c/4_c/8</code>, <code>dfa/2_ dfa/4</code>.</li>
+                                </ul>
+
+                                <h3 id="sec-5">5. Dynamics &amp; Articulation</h3>
+                                <p>Dynamics are sticky within a part or track until reassigned. They must be enclosed within curly braces <code>{}</code> to isolate them from pitch parsing.</p>
+                                <ul>
+                                    <li><strong>Absolute Dynamics:</strong> <code>{ppp}</code>, <code>{pp}</code>, <code>{p}</code>, <code>{mp}</code>, <code>{mf}</code>, <code>{f}</code>, <code>{ff}</code>, <code>{fff}</code>. The default is <code>mf</code>.</li>
+                                    <li><strong>Relative Dynamics (Hairpins):</strong> <code>&lt;</code> (crescendo), <code>&gt;</code> (decrescendo). A hairpin ramps smoothly, in time, from the current dynamic to the next absolute dynamic, reshaping every note attacked along the way; accents stay above the line. Without a closing dynamic (end of piece, or <code>&lt; ... &gt;</code> chained directly) it moves two levels (e.g. <code>p</code> → <code>mf</code>). Place the closing mark after a held note (<code>e/1 {f}</code>) to end the ramp when the note does.</li>
+                                    <li><strong>Scope:</strong> A dynamic written inside a group or phrase lasts to its closing bracket (<a href="#sec-8">Section 8</a>). A dynamic attached to a phrase (<code>|...|{f}</code>) applies to that phrase. Each <code>&amp;</code> track and each score part keeps its own dynamic.</li>
+                                </ul>
+                                <p><strong>Example:</strong> <code>{p} c/4 d &lt; e f {f}</code></p>
+                                <p>Articulation symbols modify the specific execution of a single note or chord and are appended after the duration:</p>
+                                <ul>
+                                    <li><strong>Accent:</strong> <code>!</code> (louder attack)</li>
+                                    <li><strong>Staccato:</strong> <code>:</code> (half length, same spacing)</li>
+                                </ul>
+                                <p><strong>Example:</strong> <code>a/4 B/4.! c/8:</code></p>
+
+                                <h3 id="sec-6">6. Expressive Marks</h3>
+                                <ul>
+                                    <li><strong>Key Signatures:</strong> Enclosed in <code>{}</code>. Major keys end in <code>M</code>, minor in <code>-m</code>. Affects all subsequent notes lacking explicit accidentals, until the next key signature; inside a group or phrase, until its closing bracket. Syntax: <code>{GM}</code>, <code>{Am}</code>, <code>{f#-m}</code>.</li>
+                                    <li><strong>Sustain Pedal:</strong> Explicitly toggle the sustain pedal (MIDI CC64). Syntax: <code>{ped}</code> (on), <code>{/ped}</code> (off).</li>
+                                    <li><strong>Tempo Changes:</strong> Trigger continuous tempo shifts. Syntax: <code>{rit}</code> (ritardando), <code>{accel}</code> (accelerando).</li>
+                                    <li><strong>Glissando:</strong> A continuous pitch bend between two target notes, executing over the active duration. Syntax: <code>gliss(c, c')/2</code>.</li>
+                                    <li><strong>Fermata:</strong> Extends the duration of a note, chord or rest by 50%. Appended as the last suffix. Syntax: <code>c/4^</code>, <code>ceg/2.^</code>, <code>r/1^</code>.</li>
+                                    <li><strong>Performance Properties:</strong> Appended to notes, chords or groups in square brackets <code>[]</code>:
+                                        <ul>
+                                            <li><strong>Arpeggio:</strong> Staggers the onset of notes in a chord — <code>ceg/4[arpeggio]</code></li>
+                                            <li><strong>Trill:</strong> Rapid alternation between base note and target pitch — <code>c/4[trill=d]</code></li>
+                                            <li><strong>Tremolo:</strong> Rapid repetition of a single note — <code>c/4[tremolo]</code></li>
+                                        </ul>
+                                    </li>
+                                </ul>
+
+                                <h3 id="sec-7">7. Chords</h3>
+                                <p>Simultaneous chords are defined by writing sequential pitch characters without spaces. Each letter takes its own accidental and octave marks; duration and the other suffixes are appended once at the end of the chord block.</p>
+                                <p><strong>Examples:</strong> <code>ceg/4</code> (C Major quarter), <code>df#a/8</code> (D Major eighth), <code>c,eg</code> (C3 under E4 and G4).</p>
+
+                                <h3 id="sec-8">8. Groups &amp; Repetitions</h3>
+                                <p>Groups enclose a sequential series of notes or chords to be treated as a single rhythmic or melodic unit.</p>
+                                <ul>
+                                    <li><strong>Syntax:</strong> <code>(...)</code></li>
+                                    <li><strong>Modifiers:</strong> Octaves (<code>,</code>, <code>'</code>), durations (<code>/n</code>), repetitions (<code>*n</code>) and <code>[properties]</code>.</li>
+                                    <li><strong>Repetition:</strong> <code>*n</code> works on groups, phrases and alias references. To repeat a single note or chord, group it: <code>(c)*4</code>.</li>
+                                </ul>
+                                <p>Modifiers attach directly to the closing bracket (or to an alias name), with no space in between: <code>(c d)/8</code>, <code>|...|@piano</code>, <code>"A"'</code>. Anything separated by a space is the next element, not a modifier.</p>
+                                <p><strong>Scope:</strong> Groups and phrases are inline. Sticky duration and ties flow through them and out the other side. Dynamics, key signatures and instruments set inside them revert at the closing bracket, and a modifier on the bracket applies only inside it. An alias reference (<a href="#sec-11">Section 11</a>) leaves all outer state unchanged.</p>
+                                <p><strong>Examples:</strong> <code>(ceg)*4</code>, <code>(c d e f)/8</code>, <code>(c d e f)'</code>.</p>
+
+                                <h3 id="sec-9">9. Parallel Tracks (Multi-Voice)</h3>
+                                <p>To construct multi-voice sequences (e.g., independent left/right hand piano parts), a parallel track is started with the ampersand <code>&amp;</code>, conventionally at the beginning of a new line. All tracks separated by <code>&amp;</code> within the same container (the whole file, or one phrase) start together at the container's start and may differ in length. Each track starts from the dynamic, duration and instrument in effect before the first track; a change inside one track doesn't affect the others.</p>
+                                <pre><code>c/4 d e f
+&amp; c,/1</code></pre>
+                                <p><code>&amp;</code> is not available inside groups or score part lines (<a href="#sec-13">Section 13</a>).</p>
+
+                                <h3 id="sec-10">10. Phrases &amp; Advanced Structure</h3>
+                                <p>Phrases act as high-level containers that can encompass notes, chords, groups, and parallel tracks.</p>
+                                <ul>
+                                    <li><strong>Syntax:</strong> <code>|...|</code></li>
+                                    <li><strong>Modifiers:</strong> Instrument assignments (<code>@name</code>), a dynamic (<code>{f}</code>), octaves (<code>'</code>, <code>,</code>) and repetitions (<code>*n</code>), attached to the closing <code>|</code>.</li>
+                                </ul>
+                                <pre><code>|
+  (ceg)*4
+  &amp; c,/1
+|*2@synth</code></pre>
+                                <p>Instruments are named by their General MIDI sound (<code>piano</code>, <code>violin</code>, <code>flute</code>, <code>synth</code>, … see <a href="#sec-13">Section 13</a>). Each distinct instrument name gets its own MIDI track and channel, assigned in order of first appearance starting at channel 2. An instrument applies only to the phrase or alias reference it is attached to; music outside stays on the default track.</p>
+
+                                <h3 id="sec-11">11. Aliases (Variables)</h3>
+                                <p>Assign a phrase, group or instrument to a name for reuse throughout your composition.</p>
+                                <ul>
+                                    <li><strong>Syntax:</strong> <code>"name" = |...|</code>, <code>"name" = (...)</code>, <code>"name" = @synth(attack: 0.5)</code></li>
+                                    <li><strong>Reference:</strong> <code>"name"</code>, with modifiers attached: <code>'</code>, <code>,</code>, <code>/n</code>, <code>*n</code>, <code>@instrument</code>. An instrument alias is used as <code>@"name"</code>.</li>
+                                    <li>Always wrap the right-hand side in <code>|...|</code> or <code>(...)</code>.</li>
+                                </ul>
+                                <pre><code>"chorus" = | (ceg)*4 &amp; c,/1 |
+"pad"    = @synth(attack: 0.5, release: 2.0)
+"chorus"*2@"pad"</code></pre>
+
+                                <h3 id="sec-12">12. Comments &amp; Directives</h3>
+                                <p>The double forward slash <code>//</code> starts a comment; the parser ignores the rest of the line. Two directives are recognised inside comments, anywhere in the file:</p>
+                                <ul>
+                                    <li><code>// TEMPO: 120</code> sets the tempo in BPM (default 120).</li>
+                                    <li><code>// TIME: 3/4</code> sets the meter (default 4/4), used for the MIDI time signature and for bar checks in scores (<a href="#sec-13">Section 13</a>).</li>
+                                </ul>
+                                <p>Anything else in a comment is text only. Keys are set with <code>{GM}</code> (<a href="#sec-6">Section 6</a>).</p>
+
+                                <h3 id="sec-13">13. Scores: Parts, Sections &amp; Bar Lines</h3>
+                                <p>For ensemble writing, a file can be laid out like a printed score: declare each part once, then write the piece as a series of <strong>sections</strong> (score systems), with one line per part.</p>
+                                <pre><code>// TEMPO: 72
+// TIME: 4/4
+@vln    = violin
+@vla    = viola
+@vc     = violoncello
+@pno.rh = piano
+@pno.lh = piano
+
+[A]
+vln:    {mp} e'/2 d'/4 c' | b/2. c'/4 | d'/4 e' f' d' | e'/1 |
+vla:    {p}  e/1          | d         | f/2 d         | e/1  |
+vc:     {p}  c,/1         | g,,       | d,/2 g,,      | c,/1 |
+pno.rh: {p}  r/2 eg/2     | r/2 dg/2  | r/2 df/4 dg   | r/2 eg/2 |
+pno.lh: {p}  (c, g,)/8*4  | (g,, d,)*4 | (d, a,)*2 (g,, d,)*2 | (c, g,)*4 |
+
+[B]
+vln: "A"'        // this part's music from [A], an octave up
+vla: "A.vln"     // another part's music from [A]
+
+score: A B A</code></pre>
+                                <ul>
+                                    <li><strong>Part declarations:</strong> <code>@id = instrument</code> at the start of a line. General MIDI programs include <code>violin</code>/<code>vln</code>, <code>viola</code>/<code>vla</code>, <code>violoncello</code>/<code>cello</code>/<code>vc</code>, <code>contrabass</code>/<code>cb</code>, <code>piano</code>/<code>pno</code>, <code>flute</code>/<code>fl</code>, <code>horn</code>/<code>hn</code>, <code>trumpet</code>/<code>tpt</code>, <code>clarinet</code>/<code>cl</code>, <code>oboe</code>/<code>ob</code>, <code>bassoon</code>/<code>bsn</code>, <code>harp</code>, <code>strings</code>, <code>organ</code>, <code>synth</code>/<code>lead</code>, <code>pad</code>, <code>bass</code>, and more. Ids sharing a prefix before <code>.</code> share one track and channel (<code>pno.rh</code> and <code>pno.lh</code> both go on <code>pno</code>).</li>
+                                    <li><strong>Sections:</strong> <code>[name]</code> or <code>[name 3/4]</code>. All parts in a section start together.</li>
+                                    <li><strong>Part lines:</strong> <code>id:</code> at the start of a line, for declared ids only. Inside a part line <code>|</code> is a <strong>bar line</strong>, not a phrase delimiter. A bar line may sit inside a repeated group: <code>(c/4 c c c |)*4</code>.</li>
+                                    <li><strong>Checks:</strong> Every bar must fill the meter exactly, and every part in a section must have the same length. Fermatas don't count against the bar. A part left out of a section rests for that section.</li>
+                                    <li><strong>Dynamics per part:</strong> Sustaining instruments carry dynamics on CC11 (expression); others use velocity. Override with <code>@vln = violin(dynamics: velocity)</code> or <code>(dynamics: expression)</code>.</li>
+                                    <li><strong>Continuity:</strong> Each part keeps its own dynamics, sticky duration, key signature and ties from one section to the next.</li>
+                                    <li><strong>Reuse:</strong> <code>"A.vln"</code> is part <code>vln</code>'s music in section <code>[A]</code>. Inside a part line, <code>"A"</code> is short for this part's music in <code>[A]</code>.</li>
+                                    <li><strong>Score:</strong> <code>score: A B A*2</code> plays sections in that order. Without a <code>score:</code> line, sections play in the order written.</li>
+                                </ul>
+
+                                <h3 id="sec-14">14. Percussion</h3>
+                                <p>Drum sounds work in phrases (<code>|...|@kick</code>) and as score parts (<code>@kick = kick</code>). On a drum-kit instrument the pitch letter doesn't matter: every note is one hit of that sound (<code>c</code> is the convention), and all drum-kit parts share MIDI channel 10 and one <code>drums</code> track.</p>
+                                <div class="fn-docs-table-wrap">
+                                    <table class="fn-docs-table">
+                                        <thead>
+                                            <tr><th>Name</th><th>Sound (GM key)</th><th>Name</th><th>Sound (GM key)</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td><code>kick</code></td><td>Bass drum (36)</td><td><code>crash</code></td><td>Crash cymbal (49)</td></tr>
+                                            <tr><td><code>snare</code></td><td>Snare (38)</td><td><code>shaker</code></td><td>Shaker (82)</td></tr>
+                                            <tr><td><code>clap</code></td><td>Hand clap (39)</td><td><code>perc</code></td><td>Side stick (37)</td></tr>
+                                            <tr><td><code>hat</code></td><td>Closed hi-hat (42)</td><td><code>drums</code></td><td>Raw kit: written pitch is the GM key (<code>c,,</code> = 36)</td></tr>
+                                            <tr><td><code>ohat</code></td><td>Open hi-hat (46)</td><td></td><td></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p>Two percussion sounds are pitched and get their own track: <code>reverse</code> (reverse cymbal, GM 119) and <code>hit</code> (orchestra hit, GM 55). Other synth names: <code>lead</code>/<code>synth</code>, <code>pad</code>, <code>bass</code>, <code>synthbass</code>.</p>
+                                <pre><code>// TEMPO: 128
+@kick  = kick
+@snare = snare
+@hat   = hat
+@ohat  = ohat
+
+[beat]
+kick:  {f}  (c/4 c c c |)*2
+snare: {f}  (r/4 c r c |)*2
+hat:   {mp} (c/8: c: c: c: c: c: c: c: |)*2
+ohat:  {mf} (r/8 c r c r c r c |)*2</code></pre>
+
+                                <h3 id="sec-15">15. Playback &amp; DAWs</h3>
+                                <ul>
+                                    <li><strong>Web Mini-DAW:</strong> Edit live in the <a href="/flownote.html" hx-get="/flownote.html" hx-target="#main-content" hx-select="#main-content > *" hx-swap="innerHTML transition:true" hx-push-url="true">FlowNote Mini-DAW</a> with Piano Roll, Staff Notation, per-track Mute/Solo, SoundFont playback, optional Web MIDI output, MIDI import/export, and 24-hour share links.</li>
+                                    <li><strong>CLI Export:</strong> <code>conductor piece.fn</code> writes a Type 1 MIDI file with one named track per part. Default <code>modular</code> mode omits program changes for DAW routing; <code>-m full</code> adds GM program changes.</li>
+                                    <li><strong>CLI SoundFont &amp; Virtual MIDI:</strong> <code>conductor piece.fn --play --sf2 GM.sf2</code> plays locally with hot-reload; <code>conductor piece.fn --midi-out</code> streams to a virtual MIDI source named <strong>Conductor</strong>.</li>
+                                </ul>
+
+                                <h2 id="examples">Implementation Examples</h2>
+
+                                <h3>Example 1: Diatonic Scale Execution</h3>
+                                <pre><code>c/4 d e f g a b c'</code></pre>
+
+                                <h3>Example 2: Articulation, Ties, and Phrasing</h3>
+                                <pre><code>{mp} d/8: e: f: g: {f} a/4.! b-/8 | dfa/2_ dfa/4 r/4 |</code></pre>
+
+                                <h3>Example 3: Parallel Track Processing (Bi-manual)</h3>
+                                <pre><code>// Track 1 (Right Hand)
+{p} e/4 d c d | e e e/2 |
+// Track 2 (Left Hand - aligns with Track 1)
+&amp; {p} c,/2 g, | c, g, |</code></pre>
+
+                                <h3>Example 4: Modular Composition with Aliases and Phrases</h3>
+                                <pre><code>"bassline" = | c,/4 c, g, c, |
+"melody"   = | (c e g)/8 c e g |
+
+| "melody"''/2 &amp; "bassline" |*4@synth // melody is played two octaves higher and twice as fast</code></pre>
+                            </section>
+                        </article>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
