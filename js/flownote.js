@@ -166,7 +166,7 @@
   var workerReqId = 0;
   var pendingWorker = Object.create(null);
 
-  function resetWasmWorker(reason) {
+  function resetWasmWorker(reason, fallback) {
     if (wasmWorker) {
       try { wasmWorker.terminate(); } catch (_) {}
       wasmWorker = null;
@@ -176,7 +176,9 @@
       var p = pendingWorker[keys[i]];
       clearTimeout(p.timer);
       delete pendingWorker[keys[i]];
-      p.reject(new Error(reason || 'Compiler reset'));
+      var err = new Error(reason || 'Compiler reset');
+      if (fallback) err.wasmInitFailed = true;
+      p.reject(err);
     }
   }
 
@@ -203,7 +205,7 @@
       };
       wasmWorker.onerror = function () {
         wasmDisabled = true;
-        resetWasmWorker('WebAssembly worker error');
+        resetWasmWorker('WebAssembly worker error', true);
       };
       return wasmWorker;
     } catch (_) {
