@@ -32,8 +32,10 @@
   var API_STORAGE = 'flownote-api-base';
   var DEFAULT_API = 'https://conductor.joshsi.com';
   var SOUNDFONT = '/soundfonts/MuseScore_General.sf3';
+  var WORKER_URL = '/js/flownote-worker.js?v=2026-12-29b';
   var API_TIMEOUT = 15000;
-  var DEBOUNCE_MS = 450;
+  var WORKER_TIMEOUT = 2500;
+  var DEBOUNCE_MS = 50;
   var DEFAULT_HINT = 'Click note to jump to source \u00B7 Alt+Scroll to zoom \u00B7 Ctrl/Cmd+Enter to play';
 
   var api = new URLSearchParams(location.search).get('api');
@@ -157,6 +159,143 @@
   var scrollSyncing = false;
   var destroyed = false;
   var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  // ——— Client-side WebAssembly Compiler Worker (with server fallback) ———
+  var wasmWorker = null;
+  var wasmDisabled = !(typeof Worker === 'function' && typeof WebAssembly === 'object');
+  var workerReqId = 0;
+  var pendingWorker = Object.create(null);
+
+  function resetWasmWorker(reason) {
+    if (wasmWorker) {
+      try { wasmWorker.terminate(); } catch (_) {}
+      wasmWorker = null;
+    }
+    var keys = Object.keys(pendingWorker);
+    for (var i = 0; i < keys.length; i++) {
+      var p = pendingWorker[keys[i]];
+      clearTimeout(p.timer);
+      delete pendingWorker[keys[i]];
+      p.reject(new Error(reason || 'Compiler reset'));
+    }
+  }
+
+  function ensureWasmWorker() {
+    if (wasmDisabled) return null;
+    if (wasmWorker) return wasmWorker;
+    try {
+      wasmWorker = new Worker(WORKER_URL);
+      wasmWorker.onmessage = function (ev) {
+        var data = ev.data || {};
+        var p = pendingWorker[data.id];
+        if (!p) return;
+        clearTimeout(p.timer);
+        delete pendingWorker[data.id];
+        if (data.wasmInitFailed) {
+          wasmDisabled = true;
+          resetWasmWorker();
+          var err = new Error(data.error || 'WASM init failed');
+          err.wasmInitFailed = true;
+          p.reject(err);
+          return;
+        }
+        p.resolve(data);
+      };
+      wasmWorker.onerror = function () {
+        wasmDisabled = true;
+        resetWasmWorker('WebAssembly worker error');
+      };
+      return wasmWorker;
+    } catch (_) {
+      wasmDisabled = true;
+      return null;
+    }
+  }
+
+  function runWorkerTask(payload, transfer) {
+    return new Promise(function (resolve, reject) {
+      var w = ensureWasmWorker();
+      if (!w) {
+        var e = new Error('WASM unavailable');
+        e.wasmInitFailed = true;
+        return reject(e);
+      }
+      var id = ++workerReqId;
+      payload.id = id;
+      var timer = setTimeout(function () {
+        delete pendingWorker[id];
+        resetWasmWorker('Compilation timed out');
+        reject(new Error('The score took too long or is too complex to compile.'));
+      }, WORKER_TIMEOUT);
+      pendingWorker[id] = { resolve: resolve, reject: reject, timer: timer };
+      w.postMessage(payload, transfer || []);
+    });
+  }
+
+  function compileLocalOrRemote(source, bpm, mode, signal) {
+    if (!wasmDisabled) {
+      var t0 = performance.now();
+      return runWorkerTask({ type: 'compile', source: source, bpm: bpm, mode: mode }).then(function (data) {
+        if (!data.ok) {
+          var e = new Error(data.error || 'Compilation failed.');
+          e.line = data.line || 0;
+          throw e;
+        }
+        data._compileMs = Math.max(0.1, performance.now() - t0);
+        return data;
+      }).catch(function (err) {
+        if (err && err.wasmInitFailed) {
+          return compileRemote(source, bpm, mode, signal);
+        }
+        throw err;
+      });
+    }
+    return compileRemote(source, bpm, mode, signal);
+  }
+
+  function compileRemote(source, bpm, mode, signal) {
+    var body = { source: source, mode: mode };
+    if (bpm !== null) body.bpm = bpm;
+    return request('/api/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: signal
+    }).then(function (res) {
+      if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
+      return res.json();
+    });
+  }
+
+  function decompileLocalOrRemote(arrayBuffer) {
+    if (!wasmDisabled) {
+      var copy = new Uint8Array(arrayBuffer.slice(0));
+      return runWorkerTask({ type: 'decompile', midiBytes: copy }, [copy.buffer]).then(function (data) {
+        if (!data.ok) throw new Error(data.error || 'MIDI import failed.');
+        return data;
+      }).catch(function (err) {
+        if (err && err.wasmInitFailed) {
+          return request('/api/decompile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'audio/midi' },
+            body: arrayBuffer
+          }).then(function (res) {
+            if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
+            return res.json();
+          });
+        }
+        throw err;
+      });
+    }
+    return request('/api/decompile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'audio/midi' },
+      body: arrayBuffer
+    }).then(function (res) {
+      if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
+      return res.json();
+    });
+  }
 
   function isDark() {
     return !!(darkMq && darkMq.matches);
@@ -516,7 +655,8 @@
     setError('', 0);
     var nNotes = state.score ? (state.score.notes ? state.score.notes.length : 0) : 0;
     var nTracks = state.score ? (state.score.tracks ? state.score.tracks.length : 0) : 0;
-    els.compileStatus.textContent = nNotes + ' notes \u00B7 ' + nTracks + (nTracks === 1 ? ' track' : ' tracks');
+    var msTag = typeof data._compileMs === 'number' ? ' \u00B7 ' + Math.round(data._compileMs) + 'ms' : '';
+    els.compileStatus.textContent = nNotes + ' notes \u00B7 ' + nTracks + (nTracks === 1 ? ' track' : ' tracks') + msTag;
     els.compileStatus.className = 'fn-badge fn-badge-ok';
     els.exportMidi.disabled = !state.midiBytes;
     els.exportMod.disabled = false;
@@ -544,23 +684,16 @@
 
     if (previewAbort) previewAbort.abort();
     previewAbort = window.AbortController ? new AbortController() : null;
-    els.compileStatus.textContent = 'Compiling\u2026';
-    els.compileStatus.className = 'fn-badge';
+    if (wasmDisabled) {
+      els.compileStatus.textContent = 'Compiling\u2026';
+      els.compileStatus.className = 'fn-badge';
+    }
 
-    var body = { source: src, mode: 'full' };
-    if (bpm !== null) body.bpm = bpm;
     var myAbort = previewAbort;
+    var mySeq = ++compileSeq;
 
-    return request('/api/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: myAbort ? myAbort.signal : undefined
-    }).then(function (res) {
-      if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
-      return res.json();
-    }).then(function (data) {
-      if (destroyed) return;
+    return compileLocalOrRemote(src, bpm, 'full', myAbort ? myAbort.signal : undefined).then(function (data) {
+      if (destroyed || mySeq !== compileSeq) return;
       var wasFirst = !state.score;
       applyCompiledResult(data, key, refit || wasFirst);
       // If user edited while playing, reload song smoothly at current beat
@@ -568,11 +701,13 @@
         loadMidiIntoSequencer(state.playheadBeat, true);
       }
     }).catch(function (e) {
+      if (destroyed || mySeq !== compileSeq) return;
       if (e && e.name === 'AbortError') return;
       setError((e && e.message) || 'Compilation failed.', e && e.line);
       throw e;
     });
   }
+  var compileSeq = 0;
 
   function scheduleAutoCompile() {
     clearTimeout(debounceTimer);
@@ -958,16 +1093,7 @@
     var bpm = bpmOverrideNow();
     if (!src.trim() || Number.isNaN(bpm)) return;
     showToast('Exporting ' + mode + ' MIDI\u2026', null, true);
-    var body = { source: src, mode: mode };
-    if (bpm !== null) body.bpm = bpm;
-    request('/api/preview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
-      return res.json();
-    }).then(function (data) {
+    compileLocalOrRemote(src, bpm, mode).then(function (data) {
       var bytes = b64ToUint8(data.midi_b64);
       triggerBlobDownload(new Blob([bytes], { type: 'audio/midi' }), mode === 'modular' ? 'flownote-modular.mid' : 'flownote.mid');
       showToast('Downloaded ' + (mode === 'modular' ? 'flownote-modular.mid' : 'flownote.mid'), 'ok');
@@ -976,15 +1102,44 @@
     });
   }
 
+  function encodeHashShare(source, bpm) {
+    var payload = JSON.stringify(bpm !== null ? { s: source, b: bpm } : { s: source });
+    var bytes = new TextEncoder().encode(payload);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeHashShare(token) {
+    var b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function copyUrlToClipboard(url, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        showToast(okMsg, 'ok');
+      }, function () {
+        showToast(url, null, true);
+      });
+    } else {
+      showToast(url, null, true);
+    }
+  }
+
   function shareScore() {
     var src = sourceNow();
     var bpm = bpmOverrideNow();
     if (!src.trim() || Number.isNaN(bpm)) return;
     els.share.disabled = true;
     showToast('Creating 24-hour share link\u2026', null, true);
-    var body = { source: src, mode: 'full' };
+    var body = { source: src };
     if (bpm !== null) body.bpm = bpm;
-    request('/api/compile', {
+    request('/api/share', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -996,17 +1151,16 @@
       var cleanPath = location.pathname.replace(/\.html$/, '');
       var url = location.origin + cleanPath + '?s=' + encodeURIComponent(info.id);
       try { history.replaceState(null, '', location.pathname + '?s=' + encodeURIComponent(info.id)); } catch (_) { /* ignore */ }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () {
-          showToast('Share link copied (valid 24 hours).', 'ok');
-        }, function () {
-          showToast(url, null, true);
-        });
-      } else {
-        showToast(url, null, true);
+      copyUrlToClipboard(url, 'Short share link copied (valid 24 hours).');
+    }).catch(function () {
+      // Offline / server fallback: self-contained URL hash link
+      try {
+        var cleanPath = location.pathname.replace(/\.html$/, '');
+        var hashUrl = location.origin + cleanPath + '#code=' + encodeHashShare(src, bpm);
+        copyUrlToClipboard(hashUrl, 'Self-contained share link copied.');
+      } catch (e) {
+        showToast((e && e.message) || 'Could not create link.', 'error');
       }
-    }).catch(function (e) {
-      showToast((e && e.message) || 'Could not create link.', 'error');
     }).finally(function () {
       els.share.disabled = false;
     });
@@ -1023,14 +1177,7 @@
     } else if (name.endsWith('.mid') || name.endsWith('.midi')) {
       showToast('Decompiling ' + file.name + '\u2026', null, true);
       file.arrayBuffer().then(function (buf) {
-        return request('/api/decompile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'audio/midi' },
-          body: buf
-        });
-      }).then(function (res) {
-        if (!res.ok) return errorFrom(res).then(function (e) { throw e; });
-        return res.json();
+        return decompileLocalOrRemote(buf);
       }).then(function (data) {
         loadSourceText(data.source, true);
         showToast('Imported MIDI: ' + file.name, 'ok');
@@ -1072,7 +1219,7 @@
       return res.json();
     }).then(function (data) {
       els.source.value = data.source;
-      els.bpm.value = '';
+      els.bpm.value = (data.mode === 'share' && data.bpm) ? String(data.bpm) : '';
       saveDraft();
       updateEditorVisuals();
       if (data.score) {
@@ -1317,6 +1464,7 @@
     clearTimeout(debounceTimer);
     clearTimeout(toastTimer);
     if (previewAbort) previewAbort.abort();
+    resetWasmWorker();
     stopPlayheadLoop();
     document.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('resize', queueDraw);
@@ -1351,10 +1499,23 @@
   els.hoverInfo.textContent = DEFAULT_HINT;
 
   var shared = new URLSearchParams(location.search).get('s');
+  var hashMatch = location.hash && location.hash.match(/^#code=([A-Za-z0-9_-]+)$/);
   var draft = null;
   try { draft = localStorage.getItem(DRAFT_KEY); } catch (_) {}
   if (shared) {
     loadSharedScore(shared);
+  } else if (hashMatch) {
+    try {
+      var decoded = decodeHashShare(hashMatch[1]);
+      els.source.value = decoded.s || Core.EXAMPLES[0].source;
+      els.bpm.value = decoded.b ? String(decoded.b) : '';
+      updateEditorVisuals();
+      runPreview(true, true).then(function () { showToast('Loaded shared score.', 'ok'); }).catch(function () {});
+    } catch (_) {
+      els.source.value = (draft && draft.trim()) ? draft : Core.EXAMPLES[0].source;
+      updateEditorVisuals();
+      runPreview(true, true).catch(function () {});
+    }
   } else {
     els.source.value = (draft && draft.trim()) ? draft : Core.EXAMPLES[0].source;
     updateEditorVisuals();
