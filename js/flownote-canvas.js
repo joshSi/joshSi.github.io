@@ -779,80 +779,142 @@
     return { cls: 4, dotted: false };
   }
 
+  // Engraved vector glyph paths (classical SMuFL/Feta proportions, cached once)
+  var HAS_PATH2D = typeof Path2D === 'function';
+  var GLYPH_TREBLE = HAS_PATH2D ? new Path2D(
+    'M 1.48 -4.42 C 1.78 -4.10 1.84 -3.44 1.62 -2.78 C 1.40 -2.10 0.88 -1.52 0.44 -0.94 ' +
+    'C 0.06 -0.44 -0.08 0.14 0.02 0.72 C 0.12 1.32 0.64 1.72 1.28 1.68 ' +
+    'C 1.92 1.64 2.34 1.12 2.30 0.48 C 2.26 -0.16 1.78 -0.58 1.22 -0.56 ' +
+    'C 0.72 -0.54 0.40 -0.16 0.42 0.28 C 0.44 0.66 0.68 0.94 1.00 1.04 L 1.04 0.90 ' +
+    'C 0.80 0.78 0.68 0.54 0.70 0.30 C 0.72 -0.02 0.98 -0.24 1.28 -0.22 ' +
+    'C 1.66 -0.20 1.92 0.12 1.94 0.54 C 1.96 0.98 1.66 1.34 1.22 1.38 ' +
+    'C 0.74 1.42 0.36 1.08 0.32 0.54 C 0.28 -0.02 0.64 -0.56 1.08 -1.04 ' +
+    'C 1.56 -1.58 2.08 -2.18 2.12 -3.02 C 2.16 -3.80 1.90 -4.48 1.50 -4.68 ' +
+    'C 1.24 -4.34 0.98 -3.66 0.96 -2.90 C 0.94 -2.38 1.02 -1.84 1.10 -1.30 L 1.52 1.98 ' +
+    'C 1.56 2.38 1.38 2.66 1.04 2.74 C 0.70 2.82 0.38 2.58 0.38 2.26 ' +
+    'C 0.38 1.98 0.58 1.80 0.84 1.82 C 1.08 1.84 1.22 2.04 1.18 2.28 ' +
+    'C 1.14 2.48 0.96 2.58 0.78 2.56 C 0.88 2.64 1.04 2.66 1.16 2.60 ' +
+    'C 1.34 2.50 1.40 2.26 1.36 1.98 L 0.96 -1.28 ' +
+    'C 0.88 -1.94 0.82 -2.56 0.88 -3.14 C 0.94 -3.82 1.18 -4.30 1.48 -4.42 Z'
+  ) : null;
+  var GLYPH_BASS = HAS_PATH2D ? new Path2D(
+    'M 0.42 -0.05 C 0.42 -0.32 0.65 -0.45 0.85 -0.36 C 1.02 -0.28 1.06 -0.06 0.96 0.14 ' +
+    'C 0.86 0.34 0.62 0.42 0.42 0.34 C 0.14 0.22 0.04 -0.10 0.12 -0.44 ' +
+    'C 0.22 -0.84 0.62 -1.06 1.08 -1.04 C 1.72 -1.00 2.12 -0.52 2.10 0.16 ' +
+    'C 2.08 0.96 1.54 1.66 0.66 2.28 C 0.42 2.45 0.18 2.58 0.02 2.66 L -0.04 2.54 ' +
+    'C 0.44 2.22 0.92 1.74 1.24 1.18 C 1.52 0.68 1.60 0.14 1.54 -0.28 ' +
+    'C 1.48 -0.66 1.22 -0.86 0.90 -0.84 C 0.60 -0.82 0.40 -0.62 0.36 -0.34 ' +
+    'C 0.34 -0.22 0.38 -0.10 0.42 -0.05 Z'
+  ) : null;
+  var GLYPH_BRACE = HAS_PATH2D ? new Path2D(
+    'M 1.00 0.00 C 0.32 0.04 0.22 0.22 0.42 0.38 C 0.56 0.48 0.28 0.50 0.00 0.50 ' +
+    'C 0.28 0.50 0.56 0.52 0.42 0.62 C 0.22 0.78 0.32 0.96 1.00 1.00 ' +
+    'C 0.54 0.94 0.44 0.76 0.62 0.61 C 0.74 0.52 0.46 0.50 0.16 0.50 ' +
+    'C 0.46 0.50 0.74 0.48 0.62 0.39 C 0.44 0.24 0.54 0.06 1.00 0.00 Z'
+  ) : null;
+  var GLYPH_FLAT = HAS_PATH2D ? new Path2D(
+    'M -2.2 -7.8 L -1.2 -7.8 L -1.2 -0.6 C 0.2 -1.9 2.8 -1.8 3.1 -0.1 ' +
+    'C 3.4 1.6 1.4 3.4 -2.2 4.6 Z ' +
+    'M -1.2 0.6 L -1.2 3.3 C 0.6 2.3 1.7 1.1 1.5 -0.1 C 1.4 -0.9 0.2 -0.8 -1.2 0.6 Z'
+  ) : null;
+  var GLYPH_FLAG_UP = HAS_PATH2D ? new Path2D(
+    'M 0 0 C 1.4 3.4 7.6 5.6 7.6 12.6 C 7.6 16.0 5.5 18.8 3.5 20.2 ' +
+    'C 4.9 17.5 6.2 15.3 6.2 12.6 C 5.8 9.0 2.8 7.0 0 5.6 Z'
+  ) : null;
+
   function drawAccidentalGlyph(ctx, acc, cx, cy, color, sc) {
+    ctx.save();
     ctx.strokeStyle = color;
-    ctx.lineCap = 'round';
+    ctx.fillStyle = color;
+    ctx.lineCap = 'butt';
     if (acc === 1) {
-      ctx.lineWidth = 1.1 * sc;
+      // Engraved sharp: thin verticals, bold slanted crossbars
+      ctx.lineWidth = 0.95 * sc;
       ctx.beginPath();
-      ctx.moveTo(cx - 1.7 * sc, cy - 5 * sc); ctx.lineTo(cx - 1.7 * sc, cy + 5 * sc);
-      ctx.moveTo(cx + 1.7 * sc, cy - 5.5 * sc); ctx.lineTo(cx + 1.7 * sc, cy + 4.5 * sc);
+      ctx.moveTo(cx - 1.55 * sc, cy - 5.2 * sc); ctx.lineTo(cx - 1.55 * sc, cy + 5.6 * sc);
+      ctx.moveTo(cx + 1.55 * sc, cy - 5.8 * sc); ctx.lineTo(cx + 1.55 * sc, cy + 4.9 * sc);
       ctx.stroke();
-      ctx.lineWidth = 1.8 * sc;
+      ctx.lineWidth = 2.1 * sc;
       ctx.beginPath();
-      ctx.moveTo(cx - 3.6 * sc, cy - 1.4 * sc); ctx.lineTo(cx + 3.6 * sc, cy - 2.6 * sc);
-      ctx.moveTo(cx - 3.6 * sc, cy + 2.2 * sc); ctx.lineTo(cx + 3.6 * sc, cy + 1.0 * sc);
+      ctx.moveTo(cx - 3.4 * sc, cy - 1.3 * sc); ctx.lineTo(cx + 3.4 * sc, cy - 2.6 * sc);
+      ctx.moveTo(cx - 3.4 * sc, cy + 2.4 * sc); ctx.lineTo(cx + 3.4 * sc, cy + 1.1 * sc);
       ctx.stroke();
     } else if (acc === -1) {
-      ctx.lineWidth = 1.3 * sc;
-      ctx.beginPath();
-      ctx.moveTo(cx - 2 * sc, cy - 6.8 * sc);
-      ctx.lineTo(cx - 2 * sc, cy + 3.6 * sc);
-      ctx.bezierCurveTo(cx + 3.8 * sc, cy + 2.2 * sc, cx + 3.4 * sc, cy - 2.0 * sc, cx - 2 * sc, cy - 0.6 * sc);
-      ctx.stroke();
+      if (GLYPH_FLAT) {
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        ctx.fill(GLYPH_FLAT, 'evenodd');
+      } else {
+        ctx.lineWidth = 1.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(cx - 1.8 * sc, cy - 7.2 * sc);
+        ctx.lineTo(cx - 1.8 * sc, cy + 3.8 * sc);
+        ctx.bezierCurveTo(cx + 3.6 * sc, cy + 2.2 * sc, cx + 3.2 * sc, cy - 1.9 * sc, cx - 1.8 * sc, cy - 0.5 * sc);
+        ctx.stroke();
+      }
     } else if (acc === 0) {
-      ctx.lineWidth = 1.1 * sc;
+      // Engraved natural: thin verticals, bold slanted bars
+      ctx.lineWidth = 0.95 * sc;
       ctx.beginPath();
-      ctx.moveTo(cx - 1.8 * sc, cy - 5.5 * sc); ctx.lineTo(cx - 1.8 * sc, cy + 2.2 * sc);
-      ctx.moveTo(cx + 1.8 * sc, cy - 2.2 * sc); ctx.lineTo(cx + 1.8 * sc, cy + 5.5 * sc);
+      ctx.moveTo(cx - 1.7 * sc, cy - 5.8 * sc); ctx.lineTo(cx - 1.7 * sc, cy + 2.5 * sc);
+      ctx.moveTo(cx + 1.7 * sc, cy - 2.5 * sc); ctx.lineTo(cx + 1.7 * sc, cy + 5.8 * sc);
       ctx.stroke();
-      ctx.lineWidth = 1.7 * sc;
+      ctx.lineWidth = 2.0 * sc;
       ctx.beginPath();
-      ctx.moveTo(cx - 1.8 * sc, cy - 1.4 * sc); ctx.lineTo(cx + 1.8 * sc, cy - 2.2 * sc);
-      ctx.moveTo(cx - 1.8 * sc, cy + 2.2 * sc); ctx.lineTo(cx + 1.8 * sc, cy + 1.4 * sc);
+      ctx.moveTo(cx - 1.7 * sc, cy - 1.4 * sc); ctx.lineTo(cx + 1.7 * sc, cy - 2.3 * sc);
+      ctx.moveTo(cx - 1.7 * sc, cy + 2.3 * sc); ctx.lineTo(cx + 1.7 * sc, cy + 1.4 * sc);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  function drawBrace(ctx, topY, botY, x, width, color) {
+    if (!GLYPH_BRACE) return;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.translate(x, topY);
+    ctx.scale(width, botY - topY);
+    ctx.fill(GLYPH_BRACE);
+    ctx.restore();
   }
 
   function drawClef(ctx, kind, x, bottomY, color) {
-    // kind: 0=treble, 1=bass, 2=percussion
+    // kind: 0=treble (G clef), 1=bass (F clef), 2=percussion (neutral clef)
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
     if (kind === 2) {
       var midY = bottomY - 2 * LINE_SPACE;
-      ctx.fillStyle = color;
-      ctx.fillRect(x + 2, midY - 7, 2.8, 14);
-      ctx.fillRect(x + 7.2, midY - 7, 2.8, 14);
+      ctx.fillRect(x + 2, midY - LINE_SPACE, 2.6, 2 * LINE_SPACE);
+      ctx.fillRect(x + 7.2, midY - LINE_SPACE, 2.6, 2 * LINE_SPACE);
+      ctx.restore();
       return;
     }
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineCap = 'round';
-    if (kind === 0) {
-      ctx.lineWidth = 1.7;
+    if (kind === 0 && GLYPH_TREBLE) {
+      var gLineY = bottomY - LINE_SPACE;
+      ctx.translate(x, gLineY);
+      ctx.scale(LINE_SPACE, LINE_SPACE);
+      ctx.fill(GLYPH_TREBLE);
+      // Solid lower terminal dot
       ctx.beginPath();
-      ctx.moveTo(x + 9, bottomY + 7);
-      ctx.lineTo(x + 9, bottomY - 35);
-      ctx.bezierCurveTo(x + 17, bottomY - 28, x + 2, bottomY - 19, x + 3, bottomY - 11);
-      ctx.bezierCurveTo(x + 4, bottomY - 2, x + 16, bottomY - 3, x + 15, bottomY - 11);
-      ctx.bezierCurveTo(x + 14, bottomY - 17, x + 6, bottomY - 16, x + 6, bottomY - 10);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + 7.5, bottomY + 7, 2, 0, Math.PI * 2);
+      ctx.arc(0.78, 2.22, 0.35, 0, Math.PI * 2);
       ctx.fill();
-    } else {
-      var fY = bottomY - 3 * LINE_SPACE;
-      ctx.lineWidth = 1.9;
-      ctx.beginPath();
-      ctx.arc(x + 5, fY, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x + 4, fY);
-      ctx.bezierCurveTo(x + 16, fY - 10, x + 17, bottomY - 6, x + 2, bottomY - 1);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + 16.5, fY - 3.5, 1.5, 0, Math.PI * 2);
-      ctx.arc(x + 16.5, fY + 3.5, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.restore();
+      return;
     }
+    if (kind === 1 && GLYPH_BASS) {
+      var fLineY = bottomY - 3 * LINE_SPACE;
+      ctx.translate(x, fLineY);
+      ctx.scale(LINE_SPACE, LINE_SPACE);
+      ctx.fill(GLYPH_BASS);
+      ctx.beginPath();
+      ctx.arc(2.48, -0.48, 0.21, 0, Math.PI * 2);
+      ctx.arc(2.48, 0.48, 0.21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.restore();
   }
 
   function drawKeySig(ctx, sharps, isBass, x, bottomY, color) {
@@ -862,17 +924,17 @@
       var pos = sharps > 0 ? (isBass ? SHARP_BASS_POS[i] : SHARP_TREBLE_POS[i])
                            : (isBass ? FLAT_BASS_POS[i] : FLAT_TREBLE_POS[i]);
       var cy = bottomY - pos * (LINE_SPACE * 0.5);
-      drawAccidentalGlyph(ctx, sharps > 0 ? 1 : -1, x + i * 6.5, cy, color, 0.85);
+      drawAccidentalGlyph(ctx, sharps > 0 ? 1 : -1, x + i * 6.8, cy, color, 0.9);
     }
   }
 
   function drawTimeSig(ctx, num, den, x, bottomY, color) {
     ctx.fillStyle = color;
-    ctx.font = '700 13px Georgia, "Times New Roman", serif';
+    ctx.font = '700 15px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(num), x + 5, bottomY - 3 * LINE_SPACE);
-    ctx.fillText(String(den), x + 5, bottomY - 1 * LINE_SPACE);
+    ctx.fillText(String(num), x + 5, bottomY - 3 * LINE_SPACE + 0.5);
+    ctx.fillText(String(den), x + 5, bottomY - 1 * LINE_SPACE + 0.5);
     ctx.textAlign = 'left';
   }
 
@@ -1030,13 +1092,23 @@
         if (row.isGrand) ctx.fillRect(canvasRect.x, Math.round(bBot - l * LINE_SPACE), canvasRect.w, 1);
       }
 
-      // Measure bar lines + mid-piece key/time changes
+      // Measure bar lines + mid-piece key/time changes + final double barline
+      var scoreEndBeat = (sc && sc.total_beats) || 0;
       for (var m = firstM; m < lastM; m++) {
         var mi = measures[m];
         var mx = Math.round(canvasRect.x + (mi.startBeat - visStart) * ppb);
         if (m > 0) {
-          ctx.fillStyle = lineInk;
-          ctx.fillRect(mx, tBot - 4 * LINE_SPACE, 1, (row.isGrand ? bBot : tBot) - (tBot - 4 * LINE_SPACE));
+          var isFinalBar = scoreEndBeat > 0 && Math.abs(mi.startBeat - scoreEndBeat) < 1e-3;
+          var barTop = Math.round(tBot - 4 * LINE_SPACE);
+          var barH = Math.round(row.isGrand ? bBot : tBot) - barTop + 1;
+          if (isFinalBar) {
+            ctx.fillStyle = noteInk;
+            ctx.fillRect(mx - 4, barTop, 1, barH);
+            ctx.fillRect(mx - 1, barTop, 3, barH);
+          } else {
+            ctx.fillStyle = lineInk;
+            ctx.fillRect(mx, barTop, 1, barH);
+          }
           if (mi.ksChanged && !row.isDrum) {
             if (row.isGrand) {
               drawKeySig(ctx, mi.keySharps, false, mx + 5, tBot, noteInk);
@@ -1105,44 +1177,48 @@
       if (lbBot + 30 < canvasRect.y || ltBot - 40 > canvasRect.y + canvasRect.h) continue;
 
       var trCol = Core.channelColor(lrow.channel, this.dark);
-      var pillTop = ltBot - 4 * LINE_SPACE;
-      var pillBot = lrow.isGrand ? lbBot : ltBot;
+      var pillTop = Math.round(ltBot - 4 * LINE_SPACE);
+      var pillBot = Math.round(lrow.isGrand ? lbBot : ltBot);
       ctx.fillStyle = trCol;
-      ctx.fillRect(4, pillTop, 3, pillBot - pillTop);
+      ctx.fillRect(3, pillTop, 2.5, pillBot - pillTop + 1);
 
+      var staffLeftX = lrow.isGrand ? 16 : 12;
       ctx.fillStyle = lineInk;
       for (var ll = 0; ll < 5; ll++) {
-        ctx.fillRect(10, Math.round(ltBot - ll * LINE_SPACE), STAFF_MARGIN_W - 11, 1);
-        if (lrow.isGrand) ctx.fillRect(10, Math.round(lbBot - ll * LINE_SPACE), STAFF_MARGIN_W - 11, 1);
+        ctx.fillRect(staffLeftX, Math.round(ltBot - ll * LINE_SPACE), STAFF_MARGIN_W - staffLeftX - 1, 1);
+        if (lrow.isGrand) ctx.fillRect(staffLeftX, Math.round(lbBot - ll * LINE_SPACE), STAFF_MARGIN_W - staffLeftX - 1, 1);
       }
+      ctx.fillStyle = noteInk;
+      ctx.fillRect(staffLeftX, pillTop, 1.25, pillBot - pillTop + 1);
       if (lrow.isGrand) {
-        ctx.fillStyle = noteInk;
-        ctx.fillRect(10, pillTop, 1.4, pillBot - pillTop);
+        drawBrace(ctx, pillTop, pillBot + 1, 6.5, 8.5, noteInk);
       }
 
       ctx.fillStyle = trCol;
       ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(lrow.name, 12, pillTop - 6);
+      ctx.fillText(lrow.name, staffLeftX, pillTop - 6);
 
+      var clefX = staffLeftX + 5;
+      var keyX = clefX + 24;
       if (lrow.isDrum) {
-        drawClef(ctx, 2, 16, ltBot, noteInk);
-        drawTimeSig(ctx, initNum, initDen, 86, ltBot, noteInk);
+        drawClef(ctx, 2, clefX + 2, ltBot, noteInk);
+        drawTimeSig(ctx, initNum, initDen, 88, ltBot, noteInk);
       } else if (lrow.isGrand) {
-        drawClef(ctx, 0, 14, ltBot, noteInk);
-        drawClef(ctx, 1, 14, lbBot, noteInk);
-        drawKeySig(ctx, initSharps, false, 38, ltBot, noteInk);
-        drawKeySig(ctx, initSharps, true, 38, lbBot, noteInk);
-        drawTimeSig(ctx, initNum, initDen, 90, ltBot, noteInk);
-        drawTimeSig(ctx, initNum, initDen, 90, lbBot, noteInk);
+        drawClef(ctx, 0, clefX, ltBot, noteInk);
+        drawClef(ctx, 1, clefX, lbBot, noteInk);
+        drawKeySig(ctx, initSharps, false, keyX, ltBot, noteInk);
+        drawKeySig(ctx, initSharps, true, keyX, lbBot, noteInk);
+        drawTimeSig(ctx, initNum, initDen, 92, ltBot, noteInk);
+        drawTimeSig(ctx, initNum, initDen, 92, lbBot, noteInk);
       } else if (lrow.isBass) {
-        drawClef(ctx, 1, 14, ltBot, noteInk);
-        drawKeySig(ctx, initSharps, true, 38, ltBot, noteInk);
-        drawTimeSig(ctx, initNum, initDen, 90, ltBot, noteInk);
+        drawClef(ctx, 1, clefX, ltBot, noteInk);
+        drawKeySig(ctx, initSharps, true, keyX, ltBot, noteInk);
+        drawTimeSig(ctx, initNum, initDen, 92, ltBot, noteInk);
       } else {
-        drawClef(ctx, 0, 14, ltBot, noteInk);
-        drawKeySig(ctx, initSharps, false, 38, ltBot, noteInk);
-        drawTimeSig(ctx, initNum, initDen, 90, ltBot, noteInk);
+        drawClef(ctx, 0, clefX, ltBot, noteInk);
+        drawKeySig(ctx, initSharps, false, keyX, ltBot, noteInk);
+        drawTimeSig(ctx, initNum, initDen, 92, ltBot, noteInk);
       }
     }
     ctx.fillStyle = col(T.hairline);
@@ -1326,52 +1402,87 @@
         var upVotes = 0;
         for (var k = bIdx; k < bEnd; k++) upVotes += chords[k].stemUp ? 1 : -1;
         var beamUp = row.isDrum ? true : upVotes >= 0;
-        var beamY = beamUp ? 1e9 : -1e9;
         var bBotRef = c0.subStaff === 1 ? bBot : tBot;
+        var firstCh = chords[bIdx], lastCh = chords[bEnd - 1];
+        var firstTip = bBotRef - (beamUp ? firstCh.maxPos : firstCh.minPos) * (LINE_SPACE * 0.5) + (beamUp ? -26 : 26);
+        var lastTip = bBotRef - (beamUp ? lastCh.maxPos : lastCh.minPos) * (LINE_SPACE * 0.5) + (beamUp ? -26 : 26);
+        // Gentle engraved slope clamped to +-10px so beams follow melody naturally
+        var slopeDiff = Math.max(-10, Math.min(10, lastTip - firstTip));
+        var midBase = (firstTip + lastTip) * 0.5;
+        var yStart = midBase - slopeDiff * 0.5;
+        var yEnd = midBase + slopeDiff * 0.5;
+        var spanX = Math.max(1, lastCh.cx - firstCh.cx);
+
+        // Shift beam outward if any middle note gets too close
+        var minClear = 18;
         for (var k2 = bIdx; k2 < bEnd; k2++) {
           var ck = chords[k2];
           ck.stemUp = beamUp;
-          ck.stemX = beamUp ? ck.cx + 4.3 : ck.cx - 4.3;
+          ck.stemX = beamUp ? ck.cx + 4.4 : ck.cx - 4.4;
           ck.stemStartY = bBotRef - (beamUp ? ck.minPos : ck.maxPos) * (LINE_SPACE * 0.5);
-          var tip = beamUp ? (bBotRef - ck.maxPos * (LINE_SPACE * 0.5) - 24) : (bBotRef - ck.minPos * (LINE_SPACE * 0.5) + 24);
-          beamY = beamUp ? Math.min(beamY, tip) : Math.max(beamY, tip);
+          var tFrac = (ck.cx - firstCh.cx) / spanX;
+          var byAt = yStart + (yEnd - yStart) * tFrac;
+          var noteLim = bBotRef - (beamUp ? ck.maxPos : ck.minPos) * (LINE_SPACE * 0.5);
+          if (beamUp && byAt > noteLim - minClear) {
+            var shiftU = byAt - (noteLim - minClear);
+            yStart -= shiftU; yEnd -= shiftU;
+          } else if (!beamUp && byAt < noteLim + minClear) {
+            var shiftD = (noteLim + minClear) - byAt;
+            yStart += shiftD; yEnd += shiftD;
+          }
           ck.beamed = true;
         }
-        for (var k3 = bIdx; k3 < bEnd; k3++) chords[k3].stemEndY = beamY;
+        for (var k3 = bIdx; k3 < bEnd; k3++) {
+          var tF = (chords[k3].cx - firstCh.cx) / spanX;
+          chords[k3].stemEndY = yStart + (yEnd - yStart) * tF;
+        }
 
-        ctx.strokeStyle = noteInk;
-        ctx.lineWidth = 3.2;
+        // Crisp engraved beam polygon
+        var bThick = 3.8;
+        var bOff = beamUp ? bThick : -bThick;
+        ctx.fillStyle = noteInk;
         ctx.beginPath();
-        ctx.moveTo(chords[bIdx].stemX, beamY);
-        ctx.lineTo(chords[bEnd - 1].stemX, beamY);
-        ctx.stroke();
+        ctx.moveTo(firstCh.stemX - 0.5, yStart);
+        ctx.lineTo(lastCh.stemX + 0.5, yEnd);
+        ctx.lineTo(lastCh.stemX + 0.5, yEnd + bOff);
+        ctx.lineTo(firstCh.stemX - 0.5, yStart + bOff);
+        ctx.closePath();
+        ctx.fill();
 
         // Secondary beam for 16th notes
-        var beamDir = beamUp ? 5 : -5;
+        var secGap = beamUp ? 5.6 : -5.6;
+        var secOff = beamUp ? 2.9 : -2.9;
         for (var k4 = bIdx; k4 < bEnd; k4++) {
           if (chords[k4].durClass >= 4) {
             var x1 = chords[k4].stemX;
-            var x2 = (k4 + 1 < bEnd && chords[k4 + 1].durClass >= 4) ? chords[k4 + 1].stemX : (k4 > bIdx ? x1 - 7 : x1 + 7);
-            ctx.lineWidth = 2.6;
+            var x2 = (k4 + 1 < bEnd && chords[k4 + 1].durClass >= 4) ? chords[k4 + 1].stemX : (k4 > bIdx ? x1 - 7.5 : x1 + 7.5);
+            var ya = yStart + (yEnd - yStart) * ((x1 - firstCh.stemX) / Math.max(1, lastCh.stemX - firstCh.stemX)) + secGap;
+            var yb = yStart + (yEnd - yStart) * ((x2 - firstCh.stemX) / Math.max(1, lastCh.stemX - firstCh.stemX)) + secGap;
             ctx.beginPath();
-            ctx.moveTo(x1, beamY + beamDir);
-            ctx.lineTo(x2, beamY + beamDir);
-            ctx.stroke();
+            ctx.moveTo(x1, ya);
+            ctx.lineTo(x2, yb);
+            ctx.lineTo(x2, yb + secOff);
+            ctx.lineTo(x1, ya + secOff);
+            ctx.closePath();
+            ctx.fill();
           }
         }
       }
       bIdx = bEnd;
     }
 
-    // Draw stems, flags, ledger lines, noteheads, accidentals, dots, ties
+    // Draw stems, engraved flags, ledger lines, noteheads, accidentals, dots, ties
     for (var di = 0; di < chords.length; di++) {
       var dch = chords[di];
       var dBot = dch.subStaff === 1 ? bBot : tBot;
 
-      // Stem & unbeamed flags
+      // Stem & unbeamed engraved flags
       if (dch.durClass >= 1) {
+        ctx.save();
         ctx.strokeStyle = noteInk;
-        ctx.lineWidth = 1.25;
+        ctx.fillStyle = noteInk;
+        ctx.lineCap = 'butt';
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.moveTo(dch.stemX, dch.stemStartY);
         ctx.lineTo(dch.stemX, dch.stemEndY);
@@ -1381,13 +1492,22 @@
           var fDir = dch.stemUp ? 1 : -1;
           var flags = dch.durClass === 4 ? 2 : 1;
           for (var fl = 0; fl < flags; fl++) {
-            var fy = dch.stemEndY + fl * 5 * fDir;
-            ctx.beginPath();
-            ctx.moveTo(dch.stemX, fy);
-            ctx.quadraticCurveTo(dch.stemX + 8, fy + 4 * fDir, dch.stemX + 5, fy + 13 * fDir);
-            ctx.stroke();
+            var fy = dch.stemEndY + fl * 5.2 * fDir;
+            if (GLYPH_FLAG_UP) {
+              ctx.save();
+              ctx.translate(dch.stemX, fy);
+              if (!dch.stemUp) ctx.scale(1, -1);
+              ctx.fill(GLYPH_FLAG_UP);
+              ctx.restore();
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(dch.stemX, fy);
+              ctx.quadraticCurveTo(dch.stemX + 8, fy + 4 * fDir, dch.stemX + 5, fy + 13 * fDir);
+              ctx.stroke();
+            }
           }
         }
+        ctx.restore();
       }
 
       for (var ii = 0; ii < dch.items.length; ii++) {
@@ -1395,14 +1515,14 @@
         var cy = dBot - it.staffPos * (LINE_SPACE * 0.5);
         var cx = dch.cx;
 
-        // Ledger lines
+        // Crisp ledger lines
         if (!row.isDrum) {
           ctx.fillStyle = lineInk;
           for (var lp = -2; lp >= it.staffPos; lp -= 2) {
-            ctx.fillRect(cx - 7.5, Math.round(dBot - lp * (LINE_SPACE * 0.5)), 15, 1);
+            ctx.fillRect(cx - 8, Math.round(dBot - lp * (LINE_SPACE * 0.5)), 16, 1.1);
           }
           for (var hp = 10; hp <= it.staffPos; hp += 2) {
-            ctx.fillRect(cx - 7.5, Math.round(dBot - hp * (LINE_SPACE * 0.5)), 15, 1);
+            ctx.fillRect(cx - 8, Math.round(dBot - hp * (LINE_SPACE * 0.5)), 16, 1.1);
           }
         }
 
@@ -1419,37 +1539,54 @@
 
         // Accidental
         if (it.acc !== 99) {
-          drawAccidentalGlyph(ctx, it.acc, cx - 10.5, cy, headCol, 0.92);
+          drawAccidentalGlyph(ctx, it.acc, cx - 10.5, cy, headCol, 0.95);
         }
 
-        // Notehead
+        // Engraved notehead (~1 degree subtle tilt: -0.02 rad ≈ -1.15°)
         if (it.isX) {
           ctx.strokeStyle = headCol;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(cx - 4, cy - 3.5); ctx.lineTo(cx + 4, cy + 3.5);
           ctx.moveTo(cx - 4, cy + 3.5); ctx.lineTo(cx + 4, cy - 3.5);
           ctx.stroke();
           if (it.openRing) {
-            ctx.lineWidth = 1.2;
+            ctx.lineWidth = 1.15;
             ctx.beginPath();
             ctx.arc(cx, cy - 7, 2.5, 0, Math.PI * 2);
             ctx.stroke();
           }
-        } else {
+        } else if (it.durClass === 0) {
+          // Engraved whole note (hollow oval with calligraphic inner counter-tilt)
           ctx.save();
           ctx.translate(cx, cy);
-          ctx.rotate(-0.32);
+          ctx.fillStyle = headCol;
           ctx.beginPath();
-          ctx.ellipse(0, 0, it.durClass === 0 ? 5.6 : 4.8, 3.4, 0, 0, Math.PI * 2);
-          if (it.durClass <= 1) {
-            ctx.strokeStyle = headCol;
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = headCol;
-            ctx.fill();
-          }
+          ctx.ellipse(0, 0, 5.9, 3.6, 0, 0, Math.PI * 2);
+          ctx.moveTo(2.9, 0);
+          ctx.ellipse(0, 0, 2.9, 2.4, 0.42, 0, Math.PI * 2);
+          ctx.fill('evenodd');
+          ctx.restore();
+        } else if (it.durClass === 1) {
+          // Engraved half note (subtle ~1° outer tilt, calligraphic hollow interior)
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.fillStyle = headCol;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.1, 3.6, -0.02, 0, Math.PI * 2);
+          ctx.moveTo(3.3, 0);
+          ctx.ellipse(0, 0, 3.3, 1.8, -0.24, 0, Math.PI * 2);
+          ctx.fill('evenodd');
+          ctx.restore();
+        } else {
+          // Engraved filled quarter/eighth/16th notehead with subtle ~1° tilt
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.02);
+          ctx.fillStyle = headCol;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.9, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
 
@@ -1461,16 +1598,18 @@
           ctx.fill();
         }
 
-        // Tie across barline
+        // Engraved tapered tie across barline
         if (it.tiedNext) {
           var tieW = Math.max(12, (it.endBeat - it.startBeat) * ppb - 4);
           var tieDir = dch.stemUp ? 1 : -1;
-          ctx.strokeStyle = headCol;
-          ctx.lineWidth = 1.2;
+          var ty0 = cy + tieDir * 3.2;
+          ctx.fillStyle = headCol;
           ctx.beginPath();
-          ctx.moveTo(cx + 5, cy + tieDir * 3);
-          ctx.quadraticCurveTo(cx + 5 + tieW * 0.5, cy + tieDir * 11, cx + 5 + tieW, cy + tieDir * 3);
-          ctx.stroke();
+          ctx.moveTo(cx + 5, ty0);
+          ctx.quadraticCurveTo(cx + 5 + tieW * 0.5, ty0 + tieDir * 9.5, cx + 5 + tieW, ty0);
+          ctx.quadraticCurveTo(cx + 5 + tieW * 0.5, ty0 + tieDir * 7.2, cx + 5, ty0);
+          ctx.closePath();
+          ctx.fill();
         }
 
         this.noteHits.push({
